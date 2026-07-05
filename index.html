@@ -1,690 +1,1944 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>구갈중 주식왕</title>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>구갈중 주식왕 (학생 초기화 차단 & 빅이슈 찌라시 탑재)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
   <style>
-    :root{ --bg1:#07111f; --bg2:#0f172a; --bg3:#1e293b; }
-    html,body{height:100%;}
+    :root{--bg1:#07111f;--bg2:#0f172a;--bg3:#1e293b;}
+    html,body{height:100%;margin:0;}
     body{
-      margin:0;
       background:
         radial-gradient(circle at top left,rgba(59,130,246,.18),transparent 30%),
         radial-gradient(circle at top right,rgba(168,85,247,.16),transparent 28%),
         linear-gradient(135deg,var(--bg1),var(--bg2) 45%,var(--bg3));
-      color:#fff; overflow-x:hidden;
+      color:#fff;overflow-x:hidden;
     }
     .glass{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(14px);box-shadow:0 18px 40px rgba(0,0,0,.28);}
     .glow{box-shadow:0 0 0 1px rgba(251,191,36,.18),0 0 30px rgba(251,191,36,.12);}
     .screen{display:none;animation:fadeIn .28s ease-out;}
     .screen.active{display:block;}
     @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-    .btn{transition:transform .15s,filter .15s,background .15s;}
-    .btn:hover{transform:translateY(-1px);filter:brightness(1.05);}
-    .btn:active{transform:scale(.99);}
-    .chip{transition:transform .15s;}.chip:hover{transform:scale(1.02);}
-    .ms::-webkit-scrollbar{width:8px}.ms::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
-    .team-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:1.25rem;padding:1rem 1.25rem;display:flex;flex-direction:column;gap:.5rem;}
-    .join-card{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.875rem 1rem;border-radius:1.25rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);transition:all .25s;}
-    .join-card.joined{border-color:rgba(34,197,94,.55);background:rgba(34,197,94,.1);}
-    .join-card-left{display:flex;align-items:center;gap:.75rem;}
-    .join-badge{font-size:.7rem;font-weight:900;padding:.25rem .6rem;border-radius:99px;background:rgba(255,255,255,.12);color:#cbd5e1;white-space:nowrap;}
+    .btn{transition:transform .15s,filter .15s;cursor:pointer;}
+    .btn:hover{transform:translateY(-1px);filter:brightness(1.08);}
+    .btn:active{transform:scale(.98);}
+    .ms::-webkit-scrollbar{width:6px}.ms::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
+    .row-s{display:flex;align-items:center;gap:.6rem;padding:.6rem .875rem;border-radius:.875rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);}
+    .row-s.joined{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.08);}
+    .join-badge{font-size:.68rem;font-weight:900;padding:.2rem .5rem;border-radius:99px;background:rgba(255,255,255,.12);color:#cbd5e1;white-space:nowrap;flex-shrink:0;}
     .join-badge.joined{background:#22c55e;color:#052e16;}
-    .join-members{font-size:.78rem;color:#94a3b8;line-height:1.4;}
-    .qr-thumb{width:80px;height:80px;border-radius:.5rem;overflow:hidden;cursor:pointer;flex-shrink:0;background:#fff;}
-    .qr-thumb:hover{opacity:.85;}
-    .dot{width:.75rem;height:.75rem;border-radius:50%;background:rgba(255,255,255,.2);flex-shrink:0;}
+    .join-members{font-size:.68rem;color:#94a3b8;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px;}
+    .qr-thumb{width:64px;height:64px;border-radius:.4rem;overflow:hidden;cursor:pointer;flex-shrink:0;background:#fff;}
+    .qr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;}
+    .dot{width:.7rem;height:.7rem;border-radius:50%;background:rgba(255,255,255,.2);flex-shrink:0;}
     .dot.on{background:#22c55e;box-shadow:0 0 6px #22c55e;}
-    .row-status{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;border-radius:1rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);}
-    .row-status.joined{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.08);}
-    .join-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.75rem;}
-    @media(max-width:768px){.mhide{display:none!important}}
+    .news-card-btn{text-align:left;transition:all .2s;width:100%;}
+    .news-card-btn:hover{background:rgba(255,255,255,.13);transform:scale(1.01);}
+    .mg-btn{transition:all .2s;border:2px solid transparent;}
+    .mg-btn:hover{transform:scale(1.03);border-color:rgba(251,191,36,.4);}
+    .mg-btn.sel{border-color:#fbbf24;background:rgba(251,191,36,.12);}
+    .timer-ring{transition:stroke-dashoffset 1s linear;}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+    .blink{animation:blink 1s infinite;}
+    /* 🌙 주가 변동 리빌 화면 */
+    @keyframes cardPop{0%{opacity:0;transform:translateY(16px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+    .reveal-card{animation:cardPop .5s cubic-bezier(.2,.9,.3,1.25) both;}
+    @keyframes pctPop{0%{transform:scale(.3);opacity:0}55%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
+    .pct-pop{animation:pctPop .55s ease-out both;animation-delay:.35s;}
+    .reveal-up{border-color:rgba(248,113,113,.55)!important;box-shadow:0 0 0 1px rgba(248,113,113,.22),0 10px 34px rgba(248,113,113,.14);}
+    .reveal-down{border-color:rgba(96,165,250,.55)!important;box-shadow:0 0 0 1px rgba(96,165,250,.22),0 10px 34px rgba(96,165,250,.14);}
+    .reveal-flat{border-color:rgba(148,163,184,.4)!important;}
+    @keyframes bigGlow{from{box-shadow:0 0 18px rgba(251,191,36,.16)}to{box-shadow:0 0 36px rgba(251,191,36,.42)}}
+    .reveal-big{animation:cardPop .5s cubic-bezier(.2,.9,.3,1.25) both, bigGlow 1.3s ease-in-out infinite alternate .5s;}
   </style>
 </head>
 <body>
+<!-- 🔌 연결 상태 배너 (태블릿 끊김/재연결 안내) -->
+<div id="connBanner" style="display:none" class="fixed top-0 left-0 right-0 z-[100] text-center text-sm md:text-base font-black py-2.5 px-3 shadow-xl"></div>
 <div class="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
 
-  <!-- 헤더 -->
-  <header class="glass rounded-3xl p-5 md:p-6 mb-5 md:mb-8 glow">
+  <header id="mainHeader" class="glass rounded-3xl p-5 md:p-6 mb-5 md:mb-8 glow">
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div class="flex items-center gap-3">
         <span class="px-3 py-1 rounded-full bg-yellow-400 text-slate-900 font-black text-xs">구갈중</span>
-        <h1 class="text-2xl md:text-4xl font-black tracking-tight">주식왕</h1>
+        <h1 class="text-2xl md:text-4xl font-black tracking-tight">주식왕 🏆</h1>
       </div>
       <div class="flex flex-wrap gap-2 items-center">
-        <span id="hClass" class="px-3 py-1 rounded-full bg-white/10 text-sm font-bold">5반</span>
-        <span id="hRound" class="px-3 py-1 rounded-full bg-white/10 text-sm font-bold">1라운드</span>
-        <button id="btnSave" class="btn px-4 py-2 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm">저장</button>
-        <button id="btnReset" class="btn px-4 py-2 rounded-2xl bg-rose-500 text-white font-black text-sm">초기화</button>
+        <span id="hClass" class="px-3 py-1 rounded-full bg-white/10 text-sm font-bold">-반</span>
+        <span id="hRound" class="px-3 py-1 rounded-full bg-white/10 text-sm font-bold">-라운드</span>
+        <span id="hStatus" class="px-3 py-1 rounded-full bg-white/10 text-sm font-bold">대기</span>
+        <button id="btnReset" class="btn px-4 py-2 rounded-2xl bg-rose-500 text-white font-black text-sm">현재 반 초기화</button>
       </div>
     </div>
   </header>
 
   <main class="space-y-6">
 
-    <!-- ① 반 선택 -->
     <section id="screen-select" class="screen active">
       <div class="glass rounded-3xl p-5 md:p-8">
         <h2 class="text-2xl md:text-3xl font-black mb-1">반을 선택하세요</h2>
-        <p class="text-slate-300 text-sm mb-6">5~8반 중 하나를 선택하면 해당 반 게임으로 들어갑니다.</p>
+        <p class="text-slate-300 text-sm mb-6">데이터가 반별로 Firebase에 보존되므로 수업이 끊겨도 언제든 이어서 할 수 있습니다.</p>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-          <button class="classBtn btn rounded-2xl py-5 text-2xl font-black bg-yellow-400 text-slate-950" data-class="5">5반</button>
+          <button class="classBtn btn rounded-2xl py-5 text-2xl font-black bg-white/10" data-class="1">1반</button>
+          <button class="classBtn btn rounded-2xl py-5 text-2xl font-black bg-white/10" data-class="2">2반</button>
+          <button class="classBtn btn rounded-2xl py-5 text-2xl font-black bg-white/10" data-class="3">3반</button>
+          <button class="classBtn btn rounded-2xl py-5 text-2xl font-black bg-white/10" data-class="4">4반</button>
+          <button class="classBtn btn rounded-2xl py-5 text-2xl font-black bg-white/10" data-class="5">5반</button>
           <button class="classBtn btn rounded-2xl py-5 text-2xl font-black bg-white/10" data-class="6">6반</button>
           <button class="classBtn btn rounded-2xl py-5 text-2xl font-black bg-white/10" data-class="7">7반</button>
           <button class="classBtn btn rounded-2xl py-5 text-2xl font-black bg-white/10" data-class="8">8반</button>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button id="btnEnterClass" class="btn px-6 py-3 rounded-2xl bg-cyan-400 text-slate-950 font-black">들어가기 →</button>
-          <button id="btnLoadDemo" class="btn px-5 py-3 rounded-2xl bg-white/10 font-bold">예시 명단</button>
+        
+        <div id="savedGameInfo" class="hidden mb-5 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30">
+          <div class="text-sm font-black text-emerald-300 mb-1">💾 진행 중인 데이터 발견!</div>
+          <div id="savedGameDesc" class="text-xs text-slate-300 mb-3"></div>
+          <div class="flex gap-2">
+            <button id="btnContinueGame" class="btn px-4 py-2 rounded-xl bg-emerald-400 text-slate-950 font-black text-sm">이어서 진행하기 →</button>
+            <button id="btnNewGame" class="btn px-4 py-2 rounded-xl bg-rose-500/20 text-rose-300 font-bold text-sm">덮어쓰고 새로 시작</button>
+          </div>
+        </div>
+        
+        <div id="noSavedGameInfo" class="flex flex-wrap gap-2">
+          <button id="btnEnterClass" class="btn px-6 py-3 rounded-2xl bg-cyan-400 text-slate-950 font-black">명단 등록 및 새 게임 시작 →</button>
+          <button id="btnLoadDemo" class="btn px-5 py-3 rounded-2xl bg-white/10 font-bold">예시 학생 채우기</button>
         </div>
       </div>
     </section>
 
-    <!-- ② 명단 입력 -->
     <section id="screen-roster" class="screen">
       <div class="glass rounded-3xl p-5 md:p-8">
         <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-6">
           <div>
-            <h2 class="text-2xl md:text-3xl font-black"><span id="rosterLabel">5반</span> 명단 입력</h2>
-            <p class="text-slate-300 text-sm mt-1">이름을 한 줄에 하나씩 입력 → 6팀 랜덤 배정</p>
+            <h2 class="text-2xl md:text-3xl font-black"><span id="rosterLabel">-반</span> 명단 입력</h2>
+            <p class="text-slate-300 text-sm mt-1">이름을 줄바꿈(엔터), 쉼표, 또는 띄어쓰기로 입력하면 균등하게 6개 팀으로 배정됩니다.</p>
           </div>
-          <div class="flex gap-2 flex-wrap">
+          <div class="flex gap-2">
             <button id="btnBackSelect" class="btn px-4 py-2 rounded-2xl bg-white/10 font-bold">← 뒤로</button>
-            <button id="btnAssign" class="btn px-5 py-3 rounded-2xl bg-indigo-500 text-white font-black">6팀 랜덤 배정</button>
+            <button id="btnAssign" class="btn px-5 py-3 rounded-2xl bg-indigo-500 text-white font-black shadow-lg">6팀 랜덤 배정 실행</button>
           </div>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div class="p-4 md:p-5 rounded-3xl bg-white/8 border border-white/10">
-            <label class="block text-sm font-bold mb-2 text-slate-200">학생 명단</label>
-            <textarea id="studentInput" class="w-full h-72 rounded-2xl p-4 text-slate-900 outline-none focus:ring-4 focus:ring-cyan-300 text-sm" placeholder="예)&#10;김민준&#10;이서연&#10;박지후"></textarea>
+          <div class="p-4 rounded-3xl bg-white/8 border border-white/10">
+            <label class="block text-sm font-bold mb-2 text-slate-200">학생 명단 입력구역</label>
+            <textarea id="studentInput" class="w-full h-72 rounded-2xl p-4 text-slate-900 outline-none focus:ring-4 focus:ring-cyan-300 text-sm" placeholder="예시 1) 엔터 분리&#10;김민준&#10;이서연&#10;박지후&#10;&#10;예시 2) 쉼표 나열&#10;김민준, 이서연, 박지후"></textarea>
           </div>
-          <div class="p-4 md:p-5 rounded-3xl bg-white/8 border border-white/10">
+          <div class="p-4 rounded-3xl bg-white/8 border border-white/10">
             <div class="flex items-center justify-between mb-4">
               <h3 class="text-xl font-black">팀 배정 결과</h3>
               <span class="px-3 py-1 rounded-full bg-yellow-400 text-slate-950 text-xs font-black">6팀 고정</span>
             </div>
-            <div id="teamPreview" class="grid grid-cols-1 md:grid-cols-2 gap-3 ms max-h-96 overflow-auto"></div>
+            <div id="teamPreview" class="grid grid-cols-1 md:grid-cols-2 gap-3 ms max-h-96 overflow-auto text-sm">
+              <div class="text-slate-400 text-xs col-span-full">명단을 입력하고 배정 버튼을 눌러주세요.</div>
+            </div>
           </div>
         </div>
         <div id="rosterNext" class="hidden mt-5 p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-between gap-3">
-          <div>
-            <div class="font-black text-emerald-300">✓ 팀 배정 완료!</div>
-            <div class="text-sm text-slate-300 mt-0.5">학생들이 QR로 접속할 수 있도록 대기 화면을 시작하세요.</div>
-          </div>
-          <button id="btnGoLobby" class="btn px-5 py-3 rounded-2xl bg-emerald-400 text-slate-950 font-black whitespace-nowrap">접속 대기 시작 →</button>
+          <div class="font-black text-emerald-300 text-sm">✓ 완벽하게 팀 배정이 완료되었습니다! 다음 단계로 넘어가주세요.</div>
+          <button id="btnGoLobby" class="btn px-5 py-3 rounded-2xl bg-emerald-400 text-slate-950 font-black whitespace-nowrap shadow-lg">접속 대기 시작 →</button>
         </div>
       </div>
     </section>
 
-    <!-- ③ QR 접속 대기 -->
     <section id="screen-lobby" class="screen">
-      <div class="glass rounded-3xl p-5 md:p-8">
-        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-6">
-          <div>
-            <h2 class="text-2xl md:text-3xl font-black">QR 접속 대기</h2>
-            <p class="text-slate-300 text-sm mt-1">각 팀이 QR을 찍고 접속하면 초록색으로 바뀝니다. 모두 접속하면 게임 시작!</p>
-          </div>
-          <div class="flex gap-2 flex-wrap">
-            <button id="btnBackRoster" class="btn px-4 py-2 rounded-2xl bg-white/10 font-bold">← 뒤로</button>
-            <button id="btnStartGame" class="btn px-6 py-3 rounded-2xl bg-lime-400 text-slate-950 font-black text-lg">▶ 게임 시작</button>
-          </div>
-        </div>
-        <!-- 접속 현황 요약 -->
-        <div class="mb-5 p-4 rounded-2xl bg-white/6 border border-white/10 flex items-center gap-4 flex-wrap">
-          <div class="text-3xl font-black text-cyan-300"><span id="joinedCount">0</span><span class="text-slate-400 text-xl font-bold"> / 6팀</span></div>
-          <div class="text-slate-300 text-sm">접속 완료 <span class="block text-xs text-slate-400">QR 찍으면 자동으로 초록색으로 바뀝니다</span></div>
-          <button id="btnRefreshLobby" class="ml-auto btn px-3 py-2 rounded-xl bg-white/10 text-xs font-bold">🔄 접속 현황 갱신</button>
-        </div>
-        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          <div>
-            <div class="text-sm font-bold text-slate-300 mb-3">팀별 QR — 클릭하면 크게 보기</div>
-            <div class="join-grid" id="qrGrid"></div>
-          </div>
-          <div>
-            <div class="text-sm font-bold text-slate-300 mb-3">접속 현황</div>
-            <div id="joinList" class="space-y-2"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ④ 사회자 화면 -->
-    <section id="screen-host" class="screen">
       <div class="glass rounded-3xl p-5 md:p-8">
         <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-5">
           <div>
-            <h2 class="text-2xl md:text-3xl font-black">사회자 화면</h2>
-            <p class="text-slate-300 text-sm mt-1">라운드 시작 → 뉴스 공개 → 라운드 종료 → 다음날 주가 확인</p>
+            <h2 class="text-2xl md:text-3xl font-black">QR 접속 대기실</h2>
+            <p class="text-slate-300 text-sm mt-1">학생들이 QR을 스캔하여 접속하면 실시간으로 <span class="text-emerald-400 font-bold">초록색 불(🟢)</span>이 켜집니다!</p>
           </div>
           <div class="flex gap-2 flex-wrap">
-            <button id="btnRoundStart" class="btn px-5 py-3 rounded-2xl bg-blue-500 text-white font-black">라운드 시작</button>
-            <button id="btnRoundEnd" class="btn px-5 py-3 rounded-2xl bg-rose-500 text-white font-black">라운드 종료</button>
-            <button id="btnNextDay" class="btn px-5 py-3 rounded-2xl bg-purple-500 text-white font-black">다음날 주가 확인</button>
-            <button id="btnToLobby" class="btn px-4 py-2 rounded-2xl bg-white/10 font-bold">QR 대기화면</button>
+            <button id="btnBackRoster" class="btn px-4 py-2 rounded-2xl bg-white/10 font-bold">← 명단 수정</button>
+            <button id="btnStartGame" class="btn px-6 py-3 rounded-2xl bg-lime-400 text-slate-950 font-black text-lg shadow-lg">▶ 본 게임 시작</button>
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-3 mb-5">
-          <div class="p-4 rounded-2xl bg-white/8 border border-white/10">
-            <div class="text-xs text-slate-400 mb-1">현재 반</div>
-            <div id="hostClass" class="text-2xl font-black text-yellow-300">5반</div>
-          </div>
-          <div class="p-4 rounded-2xl bg-white/8 border border-white/10">
-            <div class="text-xs text-slate-400 mb-1">라운드</div>
-            <div id="hostRound" class="text-2xl font-black">1라운드</div>
-          </div>
-          <div class="p-4 rounded-2xl bg-white/8 border border-white/10">
-            <div class="text-xs text-slate-400 mb-1">상태</div>
-            <div id="hostStatus" class="text-2xl font-black text-emerald-300">대기</div>
-          </div>
+        <div class="mb-4 p-4 rounded-2xl bg-white/6 border border-white/10 flex items-center gap-4">
+          <div class="text-3xl font-black text-cyan-300"><span id="joinedCount">0</span><span class="text-slate-400 text-xl font-bold"> / 6팀</span></div>
+          <div class="text-slate-300 text-sm">현재 로그인 연결된 모둠 수</div>
         </div>
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
-          <div class="p-4 md:p-5 rounded-3xl bg-white/8 border border-white/10">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-xl font-black">이번 라운드 뉴스</h3>
-              <button id="btnShuffleNews" class="btn px-3 py-2 rounded-xl bg-white/10 text-sm font-bold">새로 뽑기</button>
-            </div>
-            <div id="newsArea" class="space-y-3 ms max-h-96 overflow-auto"></div>
-          </div>
-          <div class="p-4 md:p-5 rounded-3xl bg-white/8 border border-white/10">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-xl font-black">주식 현황</h3>
-              <span class="text-xs text-slate-400">라운드 종료 후 반영</span>
-            </div>
-            <div id="chartArea" class="space-y-2 ms max-h-96 overflow-auto"></div>
-          </div>
+          <div><div class="text-sm font-bold text-slate-300 mb-2">모둠별 로그인 QR (클릭 시 큰화면 확대)</div><div class="qr-grid" id="qrGrid"></div></div>
+          <div><div class="text-sm font-bold text-slate-300 mb-2">팀원 명단 및 원격 접속 현황</div><div id="joinList" class="space-y-1.5"></div></div>
         </div>
       </div>
     </section>
 
-    <!-- ⑤ 학생 태블릿 화면 -->
-    <section id="screen-student" class="screen">
+    <!-- 📱 다음 차시 재접속용 QR 화면 (게임 데이터는 그대로 유지) -->
+    <section id="screen-qr" class="screen">
       <div class="glass rounded-3xl p-5 md:p-8">
-        <div class="flex items-center justify-between gap-3 mb-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
           <div>
-            <h2 class="text-2xl md:text-3xl font-black">학생 화면</h2>
-            <p class="text-slate-300 text-sm mt-1">팀원들과 상의 후 매수/매도를 결정하세요.</p>
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-400 text-slate-900 font-black text-sm mb-2">📱 학생 재접속 QR</div>
+            <h2 class="text-2xl md:text-3xl font-black">이어서 하기 · 모둠 QR 다시 스캔</h2>
+            <p class="text-slate-300 text-sm mt-1">학생들이 <b class="text-cyan-300">자기 모둠</b> QR을 스캔하면 이전 자금·보유 주식 그대로 복귀합니다. 새 태블릿이어도 됩니다.</p>
           </div>
-          <button id="btnStuRefresh" class="btn px-4 py-2 rounded-2xl bg-white/10 font-bold">🔄 새로고침</button>
+          <div class="flex items-center gap-3">
+            <div class="text-center px-4 py-2 rounded-2xl bg-white/6 border border-white/10">
+              <div class="text-2xl font-black text-emerald-400"><span id="qrResumeCount">0</span><span class="text-slate-400 text-lg"> / 6</span></div>
+              <div class="text-[10px] text-slate-400 font-bold">접속 완료 모둠</div>
+            </div>
+            <button id="btnQrBack" class="btn px-5 py-3 rounded-2xl bg-lime-400 text-slate-950 font-black shadow-lg">← 대시보드로 (게임 계속)</button>
+          </div>
         </div>
+        <div id="qrGridResume" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+        <p class="text-slate-400 text-xs mt-4">💡 QR을 클릭하면 크게 확대됩니다. 스캔이 어려우면 확대해서 보여주세요. 접속하면 해당 모둠 숫자가 올라갑니다.</p>
+      </div>
+    </section>
+
+    <section id="screen-host" class="screen">
+      <div class="glass rounded-3xl p-5 md:p-8">
+        <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4 mb-5 pb-5 border-b border-white/10">
+          <div>
+            <h2 class="text-2xl md:text-3xl font-black text-yellow-400">📊 교사 컨트롤 대시보드</h2>
+            <p class="text-slate-300 text-sm mt-1">거래 상태를 제어하고 뉴스를 클릭하여 TV 모달로 띄울 수 있습니다.</p>
+          </div>
+          <div class="flex flex-col gap-3">
+            <div class="flex gap-2 flex-wrap">
+              <button id="btnRoundStart" class="btn px-5 py-3 rounded-2xl bg-blue-500 text-white font-black">▶ 거래 개장 (시장 시작)</button>
+              <button id="btnRoundEnd" class="btn px-5 py-3 rounded-2xl bg-rose-500 text-white font-black">⏸ 거래 마감 (시장 정지)</button>
+              <button id="btnNextDay" class="btn px-5 py-3 rounded-2xl bg-purple-500 text-white font-black shadow-lg">🌙 다음 주가 무작위 반영</button>
+              <button id="btnEndGameEarly" class="btn px-5 py-3 rounded-2xl bg-gray-600 text-white font-black shadow-lg">🛑 게임 조기 종료 (결과)</button>
+              <button id="btnShowQr" class="btn px-5 py-3 rounded-2xl bg-cyan-500 text-slate-950 font-black shadow-lg">📱 접속 QR 열기</button>
+            </div>
+            <div class="flex items-center gap-2 p-3 rounded-2xl bg-amber-500/10 border border-amber-400/30 flex-wrap">
+              <button id="btnEndSession" class="btn px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-sm whitespace-nowrap">🏁 차시 종료 (오늘 수업 마무리)</button>
+              <input id="sessionEndMsgInput" type="text" class="flex-1 min-w-[180px] p-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white placeholder-slate-500 outline-none" placeholder="학생에게 보여줄 마무리 메시지 (선택, 비우면 기본 문구)"/>
+            </div>
+            <div class="flex items-center gap-2 p-3 rounded-2xl bg-white/6 border border-white/10 flex-wrap">
+              <span class="text-xs font-black text-slate-300">⏱ 제한 타이머:</span>
+              <button class="timerBtn btn px-3 py-1.5 rounded-xl bg-blue-500/30 text-blue-300 text-xs font-black" data-sec="60">1분</button>
+              <button class="timerBtn btn px-3 py-1.5 rounded-xl bg-blue-500/30 text-blue-300 text-xs font-black" data-sec="180">3분</button>
+              <button class="timerBtn btn px-3 py-1.5 rounded-xl bg-blue-500/30 text-blue-300 text-xs font-black" data-sec="300">5분</button>
+              <button id="btnTimerStop" class="btn px-3 py-1.5 rounded-xl bg-rose-500/30 text-rose-300 text-xs font-black" style="display:none">■ 정지</button>
+              <div id="timerWrap" style="display:none" class="flex items-center gap-2">
+                <svg width="44" height="44" viewBox="0 0 44 44">
+                  <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="4"/>
+                  <circle id="timerRing" cx="22" cy="22" r="18" fill="none" stroke="#fbbf24" stroke-width="4" stroke-dasharray="113.1" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(-90 22 22)" class="timer-ring"/>
+                </svg>
+                <span id="timerText" class="text-2xl font-black text-yellow-300 tabular-nums">03:00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-3 gap-3 mb-5">
           <div class="p-4 rounded-2xl bg-white/8 border border-white/10">
-            <div class="text-xs text-slate-400 mb-1">내 팀</div>
-            <div id="stuTeam" class="text-2xl font-black text-cyan-300">1팀</div>
+            <div class="text-xs text-slate-400 mb-1">진행 학급</div>
+            <div id="hostClass" class="text-2xl font-black text-yellow-300">-</div>
           </div>
           <div class="p-4 rounded-2xl bg-white/8 border border-white/10">
-            <div class="text-xs text-slate-400 mb-1">보유 현금</div>
-            <div id="stuCash" class="text-2xl font-black">100,000원</div>
+            <div class="text-xs text-slate-400 mb-1">현재 진행 단계</div>
+            <div id="hostRound" class="text-2xl font-black">-</div>
           </div>
           <div class="p-4 rounded-2xl bg-white/8 border border-white/10">
-            <div class="text-xs text-slate-400 mb-1">총 평가금</div>
-            <div id="stuAsset" class="text-2xl font-black text-emerald-300">100,000원</div>
+            <div class="text-xs text-slate-400 mb-1">현재 거래 상태</div>
+            <div id="hostStatus" class="text-xl font-black text-emerald-300">대기</div>
+            <div id="hostSessionEndedBadge" class="hidden mt-1 text-[10px] font-black text-amber-400">🏁 오늘 차시 종료됨 (학생 화면에 마무리 안내 표시 중)</div>
           </div>
         </div>
-        <div id="tradeArea" class="space-y-3 ms max-h-[36rem] overflow-auto"></div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+          <div class="p-4 rounded-3xl bg-white/8 border border-white/10">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-lg font-black text-cyan-300">📰 주요 경제/사회 뉴스</h3>
+              <button id="btnShuffleNews" class="btn px-2.5 py-1 rounded-xl bg-white/10 text-xs font-bold">뉴스 리롤</button>
+            </div>
+            <p class="text-[11px] text-slate-400 mb-3">※ 무작위로 발생한 이슈 4개가 노출됩니다. 긍정/부정 여부는 스스로 판단해야 합니다.</p>
+            <div id="newsArea" class="space-y-2 ms max-h-[45vh] overflow-auto"></div>
+          </div>
+
+          <div class="p-4 rounded-3xl bg-white/8 border border-white/10">
+            <h3 class="text-lg font-black text-emerald-400 mb-3">📈 전 종목 실시간 시세표</h3>
+            <div id="chartArea" class="space-y-1.5 ms max-h-[45vh] overflow-auto"></div>
+          </div>
+
+          <div class="p-4 rounded-3xl bg-yellow-400/5 border border-yellow-400/20">
+            <h3 class="text-lg font-black text-yellow-400 mb-1">🏆 치트 보상 제어소</h3>
+            <p class="text-xs text-slate-400 mb-4">특정 모둠 수동 조절용</p>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">대상 지정 모둠</label>
+                <select id="targetTeamSelect" class="w-full p-2.5 rounded-xl bg-slate-900 border border-white/20 text-white font-black text-sm outline-none"></select>
+              </div>
+              <div class="p-3 rounded-xl bg-cyan-400/10 border border-cyan-400/20">
+                <div class="text-xs font-black text-cyan-300 mb-1">🤫 랜덤 찌라시(소문) 전송</div>
+                <p class="text-[10px] text-slate-400 mb-2">특정 종목을 지정하지 않는 막연한 소문이 무작위로 뽑혀 전송됩니다. 진위 여부는 학생이 직접 판단해야 합니다.</p>
+                <button id="btnSendSecret" class="btn w-full py-2 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs">🎲 선택 모둠에 랜덤 찌라시 전송 ⚡</button>
+              </div>
+              <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                <div class="text-xs font-black text-slate-300">💰 자금 수동 정산</div>
+                <div class="flex gap-2">
+                  <input id="inputCashMod" type="number" class="flex-1 p-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-yellow-400 font-bold" placeholder="예: 200000"/>
+                  <button id="btnApplyCashMod" class="btn px-3 bg-slate-100 text-slate-950 text-xs font-black rounded-xl">지급</button>
+                </div>
+                <div class="text-xs font-black text-slate-300 pt-1">🔄 주식 보유수 강제 수정</div>
+                <select id="stockSelectMod" class="w-full p-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white outline-none"></select>
+                <div class="flex gap-2">
+                  <input id="inputStockMod" type="number" class="flex-1 p-2 rounded-xl bg-slate-900 border border-white/10 text-sm font-bold text-cyan-300" placeholder="예: 5 또는 -3"/>
+                  <button id="btnApplyStockMod" class="btn px-3 bg-slate-100 text-slate-950 text-xs font-black rounded-xl">변경</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="mt-5 p-4 rounded-3xl bg-white/8 border border-white/10">
+          <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
+            <h3 class="text-lg font-black text-emerald-400">📊 모둠별 실시간 접속 및 자산 현황</h3>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400 hidden md:inline">학생 접속(초록불)과 자산 변동이 즉시 표시됩니다.</span>
+              <button id="btnToggleAssets" class="btn px-3 py-1.5 rounded-xl bg-white/10 text-xs font-black whitespace-nowrap">🙈 금액 가리기</button>
+            </div>
+          </div>
+          <div id="hostTeamAssetsArea" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+             </div>
+        </div>
+
+        <div class="mt-5 p-4 rounded-3xl bg-white/8 border border-white/10">
+          <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
+            <h3 class="text-lg font-black text-cyan-300">📜 실시간 거래 로그</h3>
+            <span class="text-xs text-slate-400">최근 50건 · 자동 갱신</span>
+          </div>
+          <div id="tradeLogArea" class="space-y-1 ms max-h-64 overflow-auto text-xs"></div>
+        </div>
+        
       </div>
     </section>
 
-    <!-- ⑥ 결과 화면 -->
     <section id="screen-result" class="screen">
       <div class="glass rounded-3xl p-5 md:p-8">
         <div class="flex items-center justify-between gap-3 mb-5">
           <div>
-            <h2 class="text-2xl md:text-3xl font-black">라운드 결과</h2>
-            <p class="text-slate-300 text-sm mt-1">다음날 주가 변동과 팀별 평가금을 확인합니다.</p>
+            <h2 id="resultTitle" class="text-2xl md:text-3xl font-black">자산 및 랭킹 전광판</h2>
+            <p id="resultDesc" class="text-slate-300 text-sm mt-1">보유 자금과 주가 평가액이 통합 합산된 순위입니다.</p>
           </div>
-          <button id="btnBackHost" class="btn px-4 py-2 rounded-2xl bg-white/10 font-bold">← 사회자 화면</button>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btnResultNext" class="btn px-5 py-3 rounded-2xl bg-lime-400 text-slate-950 font-black shadow-lg" style="display:none">▶ 다음 라운드 진행하기 →</button>
+            <button id="btnBackHost" class="btn px-4 py-2 rounded-2xl bg-white/10 font-bold">← 컨트롤 대시보드 복귀</button>
+          </div>
         </div>
         <div id="resultArea" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- 🌙 주가 변동 리빌 화면 (교사가 학생에게 보여주는 전광판) -->
+    <section id="screen-reveal" class="screen">
+      <div class="glass rounded-3xl p-5 md:p-8">
+        <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-purple-500 text-white font-black text-sm mb-2">🌙 다음날 주가 반영</div>
+            <h2 id="revealTitle" class="text-2xl md:text-3xl font-black">주가 변동 전광판</h2>
+            <p id="revealDesc" class="text-slate-300 text-sm mt-1">장 마감 후 각 종목이 어떻게 변했는지 확인하세요.</p>
+          </div>
+          <div class="flex items-center gap-3 flex-wrap">
+            <div class="text-right">
+              <div id="revealSummary" class="text-sm font-black"></div>
+            </div>
+          </div>
+        </div>
+        <div id="revealArea" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 md:gap-4"></div>
+        <div class="mt-6 flex items-center justify-end gap-3 flex-wrap">
+          <button id="btnRevealRanking" class="btn px-5 py-3 rounded-2xl bg-white/10 font-black">📊 자산 순위 보기</button>
+          <button id="btnRevealNext" class="btn px-6 py-4 rounded-2xl bg-lime-400 text-slate-950 font-black text-lg shadow-lg">▶ 다음 라운드 진행하기 →</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-minigame" class="screen">
+      <div class="glass rounded-3xl p-5 md:p-8">
+        <div class="flex items-center justify-between gap-3 mb-5">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-yellow-400 text-slate-900 font-black text-sm mb-2">🎮 EVENT STAGE</div>
+            <h2 class="text-2xl font-black"><span id="mgRoundTitle">2</span>라운드 종료: 학급 단체 미니게임 타임</h2>
+            <p class="text-slate-300 text-sm mt-1">미니게임 우승팀을 고르고 보상을 부여하면 해당 모둠에 무작위 여의도 빅이슈 찌라시가 은밀하게 전송됩니다!</p>
+          </div>
+          <button id="btnMiniSkip" class="btn px-4 py-2 rounded-2xl bg-white/10 font-bold">이벤트 스킵 →</button>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div class="space-y-4">
+            <div>
+              <div class="text-sm font-black text-slate-300 mb-3">추천 실내 게임 선택</div>
+              <div class="grid grid-cols-2 gap-2" id="mgPicker">
+                <button class="mg-btn glass rounded-2xl p-3 text-left" data-game="369게임"><div class="text-xl mb-1">🔢</div><div class="font-black text-sm">369 게임</div></button>
+                <button class="mg-btn glass rounded-2xl p-3 text-left" data-game="눈치게임"><div class="text-xl mb-1">👀</div><div class="font-black text-sm">눈치 게임</div></button>
+                <button class="mg-btn glass rounded-2xl p-3 text-left" data-game="OX퀴즈"><div class="text-xl mb-1">⭕</div><div class="font-black text-sm">금융 지식 OX 퀴즈</div></button>
+                <button class="mg-btn glass rounded-2xl p-3 text-left" data-game="초성퀴즈"><div class="text-xl mb-1">🔤</div><div class="font-black text-sm">경제 단어 초성 퀴즈</div></button>
+            </div>
+            <div>
+              <div class="text-sm font-black text-slate-300 mb-2">🏆 미니게임 1등 우승팀 확정</div>
+              <div id="mgWinnerBtns" class="grid grid-cols-3 gap-2"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-sm font-black text-slate-300 mb-3">🎁 승리 보상 패키지 선택</div>
+            <div class="space-y-3">
+              <button id="mgRewardHint" class="mg-btn w-full p-4 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 text-left">
+                <div class="font-black text-indigo-300">🤫 다음 라운드 빅이슈 찌라시 투척 (추천)</div>
+                <div class="text-xs text-slate-400 mt-1">특정 주식이 아니라, 다음 라운드에 시장을 뒤흔들 초대형 찌라시를 우승팀에게만 랜덤으로 제공합니다.</div>
+              </button>
+              <button id="mgRewardCash" class="mg-btn w-full p-4 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-left">
+                <div class="font-black text-emerald-300">💰 추가 보너스 투자금 지급</div>
+                <div class="text-xs text-slate-400 mt-1">지정된 우승팀 지갑에 현금이 즉시 입금됩니다.</div>
+              </button>
+              <div id="mgCashWrap" class="hidden flex gap-2">
+                <input id="mgCashAmt" type="number" class="flex-1 p-2.5 rounded-xl bg-slate-900 border border-white/20 text-yellow-300 font-bold text-sm" value="300000"/>
+                <span class="text-slate-300 text-sm flex items-center">원</span>
+              </div>
+              <button id="mgRewardBoth" class="mg-btn w-full p-4 rounded-2xl bg-yellow-400/10 border border-yellow-400/20 text-left">
+                <div class="font-black text-yellow-300">✨ 강력 특권 올인원 (찌라시 + 보너스 현금)</div>
+              </button>
+            </div>
+            <button id="btnMiniDone" class="btn w-full mt-5 py-4 rounded-2xl bg-lime-400 text-slate-950 font-black text-lg">보상 배포 완료 및 다음 라운드 진입 ▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-student" class="screen">
+      <div class="glass rounded-3xl p-4 mb-4 glow">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-yellow-400 text-slate-900 font-black text-[10px]">구갈중</span>
+            <span id="stuTeamBadge" class="px-2.5 py-0.5 rounded bg-cyan-400/20 text-cyan-300 font-black text-xs">연결 중</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="stuMarketBadge" class="px-2 py-0.5 rounded font-black text-[10px] bg-rose-500/20 text-rose-400">장 닫힘</span>
+            <button id="btnStuRefresh" class="btn px-2 py-1 rounded bg-white/10 text-[10px] font-bold">🔄 동기화</button>
+          </div>
+        </div>
+      </div>
+      <div id="stuSessionDiffBox" class="hidden mb-4 p-3 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-between">
+        <span class="text-xs font-black text-indigo-200">📊 지난 차시 대비 자산 변동</span>
+        <span id="stuSessionDiffText" class="text-sm font-black">-</span>
+      </div>
+      <div id="stuSecretBox" class="hidden mb-4 p-4 rounded-2xl bg-cyan-400/20 border-2 border-cyan-400 text-cyan-100 animate-pulse">
+        <div class="font-black text-xs flex items-center gap-1">🤫 [모둠 단독 입수] 여의도 증권가 찌라시!</div>
+        <div id="stuSecretText" class="text-sm mt-1.5 text-yellow-300 font-black tracking-wide bg-black/20 p-2 rounded-xl whitespace-pre-line"></div>
+      </div>
+      <div id="stuSessionEndBox" class="hidden glass rounded-3xl p-8 text-center border-2 border-amber-400/50">
+        <div class="text-5xl mb-3">🏁</div>
+        <h2 class="text-xl font-black mb-2 text-amber-300">오늘 수업은 여기까지!</h2>
+        <p id="stuSessionEndMsg" class="text-slate-300 text-sm mb-5 whitespace-pre-line">다음 시간에 이어서 진행할게요 🙌</p>
+        <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+          <div class="text-[10px] text-slate-400">오늘의 최종 평가 자산</div>
+          <div id="stuSessionEndAsset" class="text-2xl font-black text-emerald-300">0원</div>
+        </div>
+      </div>
+      <div id="stuWaiting" class="glass rounded-3xl p-8 text-center">
+        <div class="text-5xl mb-3">⏳</div>
+        <h2 class="text-xl font-black mb-1">시장이 곧 개장됩니다</h2>
+        <p class="text-slate-400 text-xs mb-4">선생님이 화면에서 거래 시작을 누르면 주문창이 동기화됩니다.</p>
+        <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+          <div class="text-[10px] text-slate-400">배정 소속 확인</div>
+          <div id="stuTeamWait" class="text-2xl font-black text-cyan-300">-</div>
+        </div>
+      </div>
+      <div id="stuGame" style="display:none">
+        <div id="stuMarketNotice" class="hidden mb-3 p-2.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-center text-xs font-black text-rose-300">
+          🔒 주문 접수가 임시 마감되었습니다. 주가 반영을 기다리세요.
+        </div>
+        <div class="grid grid-cols-3 gap-2 mb-4">
+          <div class="glass rounded-2xl p-2 text-center"><div class="text-[9px] text-slate-400">소속</div><div id="stuTeam" class="text-sm font-black text-cyan-300">-</div></div>
+          <div class="glass rounded-2xl p-2 text-center"><div class="text-[9px] text-slate-400">보유 현금</div><div id="stuCash" class="text-sm font-black text-yellow-300">0원</div></div>
+          <div class="glass rounded-2xl p-2 text-center"><div class="text-[9px] text-slate-400">총 평가 자산</div><div id="stuAsset" class="text-sm font-black text-emerald-300">0원</div></div>
+        </div>
+        <div class="glass rounded-3xl p-4">
+          <h3 class="font-black text-xs mb-3 text-slate-300">🛒 실시간 매수 / 매도 접수 창구</h3>
+          <div id="tradeArea" class="space-y-2 ms max-h-[55vh] overflow-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-minigame-stu" class="screen">
+      <div class="glass rounded-3xl p-4 mb-4">
+        <div class="flex items-center justify-between">
+          <span class="px-2 py-0.5 rounded bg-yellow-400 text-slate-900 font-black text-[10px]">구갈중 주식왕</span>
+          <span class="px-2 py-0.5 rounded bg-red-500 text-white font-black text-[10px] blink">EVENT TIME</span>
+        </div>
+      </div>
+      <div id="mgStuSecretBox" class="hidden mb-4 p-4 rounded-2xl bg-cyan-400/20 border-2 border-cyan-400 text-cyan-100">
+        <div class="font-black text-xs">🤫 [미니게임 우승 축하!] 특권 찌라시가 봉인 해제되었습니다</div>
+        <div id="mgStuSecretText" class="text-xs mt-1 text-yellow-300 font-bold whitespace-pre-line bg-black/30 p-2.5 rounded-xl"></div>
+      </div>
+      <div class="glass rounded-3xl p-8 text-center">
+        <div class="text-6xl mb-4">🎯</div>
+        <h2 class="text-2xl font-black mb-1 text-yellow-300">교실 이벤트 돌입!</h2>
+        <div id="mgStuName" class="text-md font-black mb-3 text-cyan-300">미니게임 대기 중</div>
+        <p class="text-slate-300 text-xs leading-relaxed">
+          대형 화면이나 선생님의 게임 룰 안내에 동참하세요.<br>우승 시 시장을 뒤흔들 핵심 찌라시가 우리 팀에만 들어옵니다!
+        </p>
       </div>
     </section>
 
   </main>
 </div>
 
-<!-- QR 모달 -->
 <div id="qrModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
   <div class="bg-white rounded-3xl p-5 max-w-xs w-full text-center">
     <div class="flex items-center justify-between mb-3">
-      <div class="text-slate-900 font-black text-base" id="qrModalLabel">1팀 QR</div>
-      <button id="btnCloseModal" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-sm">닫기</button>
+      <div class="text-slate-900 font-black text-sm" id="qrModalLabel">접속 QR 코드</div>
+      <button id="btnCloseModal" class="px-3 py-1 bg-slate-900 text-white font-bold text-xs rounded-lg">닫기</button>
     </div>
     <div id="qrModalCanvas" class="flex justify-center"></div>
-    <div id="qrModalUrl" class="mt-3 font-mono text-xs text-slate-500 break-all"></div>
+  </div>
+</div>
+
+<div id="tvModal" class="fixed inset-0 bg-slate-950/92 hidden items-center justify-center z-50 p-4 md:p-12">
+  <div class="glass max-w-4xl w-full rounded-3xl p-6 md:p-8 border-2 border-cyan-400/40 relative shadow-2xl">
+    <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-5">
+      <span class="px-3 py-1 text-[10px] font-black bg-rose-600 text-white rounded-full blink">📰 GUGAL BREAKING NEWS</span>
+      <button id="btnCloseTv" class="px-3 py-1 bg-white/10 rounded-lg text-xs font-bold">창 닫기 [X]</button>
+    </div>
+    <h2 id="tvTitle" class="text-2xl md:text-4xl font-black text-yellow-300 leading-snug mb-4"></h2>
+    <p id="tvBody" class="text-base md:text-xl text-slate-100 leading-relaxed bg-black/30 p-4 md:p-6 rounded-2xl whitespace-pre-line"></p>
   </div>
 </div>
 
 <script>
-/* ─── 상수 ─── */
-const STOCKS = [
-  {name:'구갈반도체',sector:'반도체',price:12000},
-  {name:'심성전기',sector:'전기',price:8400},
-  {name:'한화에너지',sector:'에너지',price:15600},
-  {name:'에잇뱅크',sector:'은행',price:9800},
-  {name:'한교동게임즈',sector:'게임',price:11200},
-  {name:'슬램덩크엔터',sector:'엔터',price:7600},
-  {name:'심재권로켓랩',sector:'우주항공',price:14300},
-  {name:'SIMAI솔루션',sector:'AI',price:18800},
-  {name:'용인스포츠',sector:'스포츠',price:6900},
-  {name:'기흥바이오',sector:'바이오',price:13100}
-];
-const NEWS_POOL = [
-  {stock:'한교동게임즈',title:'미국 투자자들과 협업 결정',effect:0.18,text:'미국 투자자들이 한교동게임즈와 협업을 결정했습니다.'},
-  {stock:'구갈반도체',title:'구갈 공장 증설 발표',effect:0.15,text:'구갈반도체가 신규 공장 증설 계획을 발표했습니다.'},
-  {stock:'구갈반도체',title:'태풍으로 공장 일부 마비',effect:-0.14,text:'구갈에 태풍이 불어 공장 일부가 마비되었습니다.'},
-  {stock:'한화에너지',title:'신재생 프로젝트 수주',effect:0.14,text:'한화에너지가 대형 신재생 프로젝트를 수주했습니다.'},
-  {stock:'심성전기',title:'전력 수요 급증',effect:0.11,text:'전력 수요가 급증하며 심성전기 실적 기대가 커졌습니다.'},
-  {stock:'에잇뱅크',title:'금리 인하 기대',effect:0.09,text:'금리 인하 기대감으로 은행주가 강세를 보이고 있습니다.'},
-  {stock:'슬램덩크엔터',title:'신인 아이돌 흥행',effect:0.16,text:'슬램덩크엔터 소속 신인 아이돌이 큰 인기를 얻고 있습니다.'},
-  {stock:'심재권로켓랩',title:'위성 발사 성공',effect:0.2,text:'심재권로켓랩의 위성 발사가 성공적으로 마무리되었습니다.'},
-  {stock:'SIMAI솔루션',title:'AI 계약 체결',effect:0.17,text:'SIMAI솔루션이 대형 기업과 AI 도입 계약을 체결했습니다.'},
-  {stock:'기흥바이오',title:'신약 임상 결과 발표',effect:0.19,text:'기흥바이오의 신약 임상 결과가 긍정적으로 나왔습니다.'},
-  {stock:'용인스포츠',title:'국제 대회 후원 계약',effect:0.1,text:'용인스포츠가 국제 대회 후원 계약을 따냈습니다.'}
-];
-
-/* ─── 상태 ─── */
-const state = {
-  selectedClass:'5', teams:[], round:1, started:false,
-  currentNews:[], prices:{}, cash:{}, holdings:{}, joined:{}
+/* ══════════ Firebase 기본설정 및 코어원장 ══════════ */
+const firebaseConfig = {
+  apiKey: "AIzaSyA353aGhoZh3SiKRT2diXoN4b2u2UF7TLQ",
+  authDomain: "stockking-71128.firebaseapp.com",
+  databaseURL: "https://stockking-71128-default-rtdb.firebaseio.com",
+  projectId: "stockking-71128",
+  storageBucket: "stockking-71128.firebasestorage.app",
+  messagingSenderId: "15855354465",
+  appId: "1:15855354465:web:a80ec27e0a3465f2f96020"
 };
-function resetPrices(){ state.prices = Object.fromEntries(STOCKS.map(s=>[s.name,s.price])); }
-resetPrices();
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+let metaRef = null, stocksRef = null, teamsRef = null, logsRef = null;
 
-/* ─── localStorage (선생님 컴퓨터 전용) ─── */
-const lsKey = ()=>`gugal_v3_${state.selectedClass}`;
-function save(){
-  localStorage.setItem(lsKey(), JSON.stringify(state));
-}
-function loadLS(){
-  const raw = localStorage.getItem(lsKey());
-  if(raw) Object.assign(state, JSON.parse(raw));
-}
+const START_CASH = 1000000;
+const STOCKS = [
+  {name:'구갈반도체', sector:'반도체', price:120000},
+  {name:'심성전기', sector:'전기전자', price:84000},
+  {name:'한화에너지', sector:'친환경', price:145000},
+  {name:'에잇뱅크', sector:'금융', price:62000},
+  {name:'한교동게임즈',sector:'게임IT', price:75000},
+  {name:'슬램덩크엔터',sector:'엔터', price:54000},
+  {name:'심재권로켓랩',sector:'우주항공', price:115000},
+  {name:'SIMAI솔루션', sector:'AI', price:138000},
+  {name:'용인스포츠', sector:'레저', price:39000},
+  {name:'기흥바이오', sector:'바이오', price:92000}
+];
 
-/* ────────────────────────────────────────────────
-   핵심: 게임 상태를 URL 해시에 압축해서 담기
-   학생 QR에는 이 압축 데이터가 통째로 들어감
-   → 학생 태블릿은 선생님 localStorage 없이 동작!
-──────────────────────────────────────────────── */
-function encodeState(){
-  // 필요한 핵심 데이터만 추림
-  const payload = {
-    c: state.selectedClass,              // 반
-    r: state.round,                      // 라운드
-    s: state.started ? 1 : 0,           // 시작여부
-    p: STOCKS.map(s=>state.prices[s.name]??s.price),  // 주가 배열
-    t: state.teams.map(t=>({            // 팀 (이름+멤버+현금+보유)
-      n: t.name,
-      m: t.members,
-      ca: state.cash[t.name]??100000,
-      h: STOCKS.map(s=>state.holdings[t.name]?.[s.name]??0)
-    }))
-  };
-  return btoa(encodeURIComponent(JSON.stringify(payload)));
-}
+const RANDOM_NEWS_POOL = {
+  up: [
+    { title: "신규 특허 취득 완료", text: "경쟁사를 압도하는 혁신 기술 특허 취득으로 글로벌 시장 점유율 확대가 뚜렷하게 전망됩니다." },
+    { title: "시장 예상을 깬 어닝 서프라이즈", text: "전문가들의 예상치를 훌쩍 뛰어넘는 분기 최대 영업이익을 달성하며 흑자 폭을 크게 넓혔습니다." },
+    { title: "빅테크 기업과 초대형 파트너십", text: "글로벌 굴지의 테크 기업과 장기 파트너십 체결을 공식 발표하며 안정적인 캐시카우를 확보했습니다." },
+    { title: "정부 대규모 지원 사업 최종 선정", text: "국가 핵심 육성 산업 지원금 대상 기업으로 최종 선정되어 막대한 연구 개발 자금을 확보했습니다." },
+    { title: "경쟁사 몰락으로 인한 반사이익", text: "업계 라이벌 기업의 부도로 인해 시장의 독점적 지위를 확보하게 될 것이라는 분석이 쏟아지고 있습니다." }
+  ],
+  down: [
+    { title: "핵심 기술 유출로 압수수색", text: "산업 스파이에 의한 핵심 기술 유출 정황이 포착되어 당국의 강도 높은 압수수색이 진행 중입니다." },
+    { title: "주력 제품 치명적 결함 발견", text: "소비자 안전에 직결되는 치명적인 결함이 발견되어 전 세계적인 대규모 리콜 사태에 직면했습니다." },
+    { title: "충격적인 어닝 쇼크 기록", text: "매출과 영업이익이 전년 동기 대비 반토막 나며 충격적인 적자 전환을 기록했습니다." },
+    { title: "경영진 수백억 대 횡령 혐의", text: "현직 대표이사의 거액 횡령 및 배임 혐의가 드러나며 상장폐지 실질심사 위기에 처했습니다." }
+  ]
+};
 
-function decodeState(encoded){
-  try{
-    const payload = JSON.parse(decodeURIComponent(atob(encoded)));
-    state.selectedClass = payload.c;
-    state.round = payload.r;
-    state.started = !!payload.s;
-    STOCKS.forEach((s,i)=>{ state.prices[s.name] = payload.p[i]; });
-    state.teams = payload.t.map(t=>({name:t.n, members:t.m}));
-    state.cash = {};
-    state.holdings = {};
-    payload.t.forEach(t=>{
-      state.cash[t.n] = t.ca;
-      state.holdings[t.n] = {};
-      STOCKS.forEach((s,i)=>{ state.holdings[t.n][s.name] = t.h[i]; });
-    });
-    return true;
-  }catch(e){ return false; }
-}
-
-/* QR URL 생성 — 팀 이름 + 현재 게임 상태 전체 포함 */
-function teamUrl(teamName){
-  const encoded = encodeState();
-  return `${location.origin}${location.pathname}#t=${encodeURIComponent(teamName)}&d=${encoded}`;
+// 🔥 [개편] 찌라시(힌트)는 이제 실제 특정 종목의 대형 변동과 연결됩니다.
+// 공개 뉴스(RANDOM_NEWS_POOL)는 소폭 변동용, 찌라시는 대폭 변동(비공개) 종목을 알려줍니다.
+const HINT_TEMPLATES = {
+  up: [
+    (n) => `[특급 정보] "${n}" 종목에 초대형 투자 자금이 은밀하게 몰리고 있다는 첩보입니다! 다음 주가 반영 시 폭등이 유력합니다.`,
+    (n) => `[내부자 정보] "${n}"가 조만간 깜짝 발표를 준비 중이라는 소문이 있습니다. 다음 정산에서 큰 상승이 예상됩니다.`,
+    (n) => `[극비 첩보] "${n}" 관련 대형 계약이 물밑에서 성사 직전이라고 합니다. 다음 주가 반영 때 급등할 가능성이 매우 높습니다.`
+  ],
+  down: [
+    (n) => `[위험 정보] "${n}" 종목에서 심상치 않은 대량 매도 물량이 감지되고 있습니다! 다음 주가 반영 시 폭락이 우려됩니다.`,
+    (n) => `[내부자 경고] "${n}" 관련 악재가 조만간 터질 것이라는 소문이 여의도에 파다합니다. 다음 정산에서 큰 하락이 예상됩니다.`,
+    (n) => `[극비 첩보] "${n}"의 숨겨진 리스크가 곧 수면 위로 드러날 것이라고 합니다. 다음 주가 반영 때 급락할 가능성이 매우 높습니다.`
+  ]
+};
+function makeHintMessage(stockName, dir) {
+  const pool = HINT_TEMPLATES[dir];
+  const gen = pool[Math.floor(Math.random() * pool.length)];
+  return `${gen(stockName)}\n\n※ 다음 "다음 주가 반영" 시 해당 종목이 큰 폭으로 ${dir==='up' ? '상승' : '하락'}합니다. 남은 거래 시간 동안 전략적으로 활용하세요!`;
 }
 
-/* ─── 유틸 ─── */
-function shuffle(arr){ return [...arr].sort(()=>Math.random()-.5); }
-function assignTeams(students){
-  const teams = Array.from({length:6},(_,i)=>({name:`${i+1}팀`,members:[]}));
-  shuffle(students).forEach((s,i)=>teams[i%6].members.push(s));
-  return teams;
+// 🎲 뉴스와 실제 주가가 어긋나는 "시장의 반전" 확률 (라운드당 최대 1종목만).
+//   0 으로 두면 뉴스대로 100% 움직입니다. 값을 올릴수록 뉴스가 배신할 확률이 커집니다.
+const NEWS_SURPRISE_CHANCE = 0.25;
+
+let state = {
+  selectedClass: null,
+  isHost: false,
+  teamName: null,
+  round: 1,
+  marketOpen: false,
+  stocks: JSON.parse(JSON.stringify(STOCKS)),
+  teams: [],
+  currentNews: [],
+  miniWinner: null,
+  stockPlan: null,       // 이번 라운드 뉴스와 짝지어진 "다음 반영 때 적용할 변동 계획"
+  hideAssets: false,     // 🙈 모둠 금액 가리기 토글
+  pendingRoundAdvance: false, // 🌙 주가 반영 후 아직 다음 라운드로 안 넘어간 상태
+  pendingBigMover: null  // {stock, dir} — 찌라시로 예약된 다음 대형 변동 종목
+};
+
+// 최적화를 위한 데이터 캐싱 변수
+let latestTeamsObj = {};
+let timerInterval = null;
+let mgSelectedGame = '';
+let mgSelectedWinner = '';
+let mgSelectedReward = '';
+
+const urlParams = new URLSearchParams(window.location.search);
+const pClass = urlParams.get('c');
+const pTeam = urlParams.get('t');
+
+/* ══════════ 🔌 연결 상태 배너 & 학생 재접속(presence) 처리 ══════════ */
+let _everConnected = false, _wasDisconnected = false, _studentOnlineRef = null;
+
+function showConnBanner(disconnected) {
+  const b = document.getElementById('connBanner');
+  if(!b) return;
+  if(disconnected) {
+    _wasDisconnected = true;
+    b.style.display = 'block';
+    b.style.background = '#e11d48';
+    b.style.color = '#fff';
+    b.innerHTML = '🔌 연결이 잠시 끊겼어요. 자동으로 다시 연결 중입니다… &nbsp;<u style="cursor:pointer" onclick="location.reload()">지금 새로고침</u>';
+  } else {
+    if(_wasDisconnected) {
+      _wasDisconnected = false;
+      b.style.display = 'block';
+      b.style.background = '#059669';
+      b.style.color = '#fff';
+      b.innerHTML = '✅ 다시 연결되었습니다!';
+      setTimeout(() => { const bb = document.getElementById('connBanner'); if(bb) bb.style.display = 'none'; }, 1800);
+    } else {
+      b.style.display = 'none';
+    }
+  }
 }
-function initEconomy(){
-  state.cash={}; state.holdings={}; state.joined={};
-  state.teams.forEach(t=>{
-    state.cash[t.name]=100000;
-    state.holdings[t.name]={};
-    state.joined[t.name]=false;
-    STOCKS.forEach(s=>state.holdings[t.name][s.name]=0);
+
+// 태블릿은 자주 끊기므로, 끊겼다 붙을 때마다 자동으로 online 을 되살린다.
+function setupStudentPresence(cls, pureKey) {
+  const onlineRef = db.ref(`games/class_${cls}/teams/${pureKey}/online`);
+  _studentOnlineRef = onlineRef;
+  const connectedRef = db.ref('.info/connected');
+
+  connectedRef.on('value', (snap) => {
+    if(snap.val() === true) {
+      _everConnected = true;
+      // 끊길 때 자동으로 오프라인 처리(재연결마다 다시 등록해야 함) → 그 후 온라인 set
+      onlineRef.onDisconnect().set(false).then(() => onlineRef.set(true)).catch(()=>{});
+      showConnBanner(false);
+    } else {
+      if(_everConnected) showConnBanner(true); // 최초 연결 전의 false 는 무시
+    }
   });
-}
-function teamAsset(name){
-  const cash = state.cash[name]??100000;
-  const sv = Object.entries(state.holdings[name]||{})
-    .reduce((sum,[n,q])=>sum+q*(state.prices[n]||0),0);
-  return {cash, sv, total:cash+sv};
-}
-function demoStudents(){
-  return ['김민준','이서연','박지후','최유진','정하늘','오세훈','한지우','윤서아','강도윤','임수빈','조현우','문가온','백시윤','홍예린','장서준','노아린','서도현','배하린','신우진','허지민','곽태양','이도윤','김서준','박하린'];
+
+  // 태블릿에서 다른 앱 갔다가 돌아오거나(visibility/focus), 네트워크가 복구되면 즉시 재확인
+  document.addEventListener('visibilitychange', () => { if(!document.hidden && _studentOnlineRef) _studentOnlineRef.set(true); });
+  window.addEventListener('focus', () => { if(_studentOnlineRef) _studentOnlineRef.set(true); });
+  window.addEventListener('online', () => { if(_studentOnlineRef) _studentOnlineRef.set(true); });
+  window.addEventListener('offline', () => showConnBanner(true));
 }
 
-/* ─── 화면 전환 ─── */
-const SCREENS = ['select','roster','lobby','host','student','result'];
-function show(id){ SCREENS.forEach(n=>document.getElementById(`screen-${n}`).classList.toggle('active',n===id)); }
-
-/* ─── 헤더 ─── */
-function updateHeader(){
-  document.getElementById('hClass').textContent = `${state.selectedClass}반`;
-  document.getElementById('hRound').textContent = `${state.round}라운드`;
+/* ══════════ 🔒 교사 운영 모드 PIN 인증 ══════════ */
+// 반 생성 시 설정한 hostPin과 대조. 세션 내 한번 통과하면 다시 묻지 않음.
+function verifyHostAccess(cls, expectedPin, cb) {
+  // 예전에 만든 반이라 PIN이 설정되어 있지 않으면 통과시키되, 이후 생성되는 반부터는 보호됨
+  if(!expectedPin) { cb(true); return; }
+  const cacheKey = `hostPin_${cls}`;
+  const cached = sessionStorage.getItem(cacheKey);
+  if(cached === expectedPin) { cb(true); return; }
+  const input = prompt(`🔒 [${cls}반] 교사 운영 모드 접근\n운영자 PIN을 입력하세요.`);
+  if(input === null) { cb(false); return; }
+  if(input.trim() === expectedPin) {
+    sessionStorage.setItem(cacheKey, input.trim());
+    cb(true);
+  } else {
+    alert('❌ PIN이 일치하지 않습니다. 같이 진행하시는 선생님께 PIN을 확인해주세요.');
+    cb(false);
+  }
 }
 
-/* ─── QR 생성 ─── */
-function makeQR(el, url, size){
-  el.innerHTML='';
-  new QRCode(el,{text:url,width:size,height:size,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
+/* ══════════ 초기 실행 안전장치 (우선 실행) ══════════ */
+window.onload = function() {
+  setupDOMEvents();
+
+  if(pClass && pTeam) {
+    state.selectedClass = pClass;
+    state.teamName = pTeam + '팀';
+    state.isHost = false;
+    
+    // 🔥 [보안 추가] 학생 화면에서는 '현재 반 초기화' 버튼 완전 삭제
+    const resetBtn = document.getElementById('btnReset');
+    if(resetBtn) resetBtn.style.display = 'none';
+
+    assignFirebaseNode(pClass);
+    initFirebaseSync();
+    
+    const pureKey = pTeam.replace('팀','').replace('모둠','').trim();
+    setupStudentPresence(pClass, pureKey);
+
+    switchScreen('screen-student');
+  } else if(pClass && urlParams.get('mode')==='host') {
+    state.selectedClass = pClass;
+    assignFirebaseNode(pClass);
+    // 🔒 교사 링크로 바로 진입 시에도 PIN 검증을 거친다
+    metaRef.once('value', snap => {
+      const meta = snap.val() || {};
+      verifyHostAccess(pClass, meta.hostPin, ok => {
+        if(!ok) {
+          alert('접근이 거부되어 반 선택 화면으로 이동합니다.');
+          state.isHost = false;
+          switchScreen('screen-select');
+          initClassSelectInterface();
+          return;
+        }
+        state.isHost = true;
+        initFirebaseSync();
+        switchScreen('screen-host');
+      });
+    });
+  } else {
+    initClassSelectInterface();
+  }
+};
+
+/* ══════════ 튕김 방지를 위한 버튼 연결 보호막 ══════════ */
+function bindBtn(id, fn) {
+  const el = document.getElementById(id);
+  if (el) el.onclick = fn;
 }
 
-/* ─── 팀 미리보기 ─── */
-function renderTeamPreview(){
-  const box = document.getElementById('teamPreview');
-  if(!state.teams.length){
-    box.innerHTML=`<div class="p-4 rounded-2xl bg-black/20 text-slate-400 text-sm">명단을 입력하고 배정하세요.</div>`;
+function assignFirebaseNode(cls) {
+  if(metaRef) metaRef.off();
+  if(stocksRef) stocksRef.off();
+  if(teamsRef) teamsRef.off();
+  if(logsRef) logsRef.off();
+
+  metaRef = db.ref(`games/class_${cls}/meta`);
+  stocksRef = db.ref(`games/class_${cls}/stocks`);
+  teamsRef = db.ref(`games/class_${cls}/teams`);
+  logsRef = db.ref(`games/class_${cls}/logs`);
+}
+
+function initClassSelectInterface() {
+  document.querySelectorAll('.classBtn').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.classBtn').forEach(x => {
+        x.classList.remove('bg-yellow-400', 'text-slate-950');
+        x.classList.add('bg-white/10');
+      });
+      b.classList.add('bg-yellow-400', 'text-slate-950');
+      b.classList.remove('bg-white/10');
+      
+      const cls = b.dataset.class;
+      state.selectedClass = cls;
+      assignFirebaseNode(cls);
+      
+      metaRef.once('value', snapshot => {
+        const meta = snapshot.val();
+        const sInfo = document.getElementById('savedGameInfo');
+        const noSInfo = document.getElementById('noSavedGameInfo');
+        if(meta && meta.round && meta.round >= 1) {
+          sInfo.classList.remove('hidden');
+          noSInfo.classList.add('hidden');
+          document.getElementById('savedGameDesc').innerText = `현재 [${cls}반]은 지난 차시 진행 중이던 ${meta.round}라운드 원장이 저장되어 있습니다.`;
+        } else {
+          sInfo.classList.add('hidden');
+          noSInfo.classList.remove('hidden');
+        }
+      });
+    };
+  });
+  const defaultBtn = document.querySelector('.classBtn[data-class="1"]');
+  if(defaultBtn) defaultBtn.click();
+}
+
+function updateStudentSessionDiffBadge() {
+  if(state.isHost || !state.teamName) return;
+  const box = document.getElementById('stuSessionDiffBox');
+  const txt = document.getElementById('stuSessionDiffText');
+  if(!box || !txt) return;
+  const snap = state.lastSessionSnapshot;
+  const pureKey = state.teamName.replace('팀','');
+  if(!snap || snap[pureKey] === undefined || state._myTotalAsset === undefined) {
+    box.classList.add('hidden');
     return;
   }
-  box.innerHTML = state.teams.map(t=>`
-    <div class="team-card">
-      <div class="flex items-center justify-between">
-        <span class="font-black text-lg">${t.name}</span>
-        <span class="text-xs px-2 py-1 rounded-full bg-yellow-400 text-slate-950 font-black">${t.members.length}명</span>
+  const diff = state._myTotalAsset - snap[pureKey];
+  box.classList.remove('hidden');
+  const sign = diff >= 0 ? '+' : '';
+  txt.innerText = `${sign}${diff.toLocaleString()}원`;
+  txt.className = `text-sm font-black ${diff >= 0 ? 'text-emerald-300' : 'text-rose-400'}`;
+}
+
+function updateStudentSessionEndAsset() {
+  if(state.isHost || !state.teamName) return;
+  const el = document.getElementById('stuSessionEndAsset');
+  if(!el || state._myTotalAsset === undefined) return;
+  el.innerText = state._myTotalAsset.toLocaleString() + '원';
+}
+
+function initFirebaseSync() {
+  if (!metaRef) return;
+
+  metaRef.on('value', snapshot => {
+    const val = snapshot.val();
+    if(!val) return;
+    state.round = val.round || 1;
+    state.marketOpen = val.marketOpen || false;
+    state.currentNews = val.currentNews || [];
+    state.miniWinner = val.miniWinner || null;
+    state.sessionEnded = val.sessionEnded || false;
+    state.sessionEndMessage = val.sessionEndMessage || '';
+    state.lastSessionSnapshot = val.lastSessionSnapshot || null;
+    state.pendingBigMover = val.pendingBigMover || null;
+    state.hostPin = val.hostPin || null;
+    if (val.stockPlan) state.stockPlan = val.stockPlan;
+
+    updateHeaderUI();
+
+    if(state.isHost) {
+      document.getElementById('hostClass').innerText = state.selectedClass + '반';
+      document.getElementById('hostRound').innerText = state.round + ' 라운드';
+      document.getElementById('hostStatus').innerText = state.marketOpen ? '🔴 실시간 주문 활성화 (개장)' : '🔒 정산 및 통제 상태 (폐장)';
+      document.getElementById('hostStatus').className = state.marketOpen ? 'text-xl font-black text-rose-400 animate-pulse' : 'text-xl font-black text-emerald-300';
+      document.getElementById('hostSessionEndedBadge').classList.toggle('hidden', !state.sessionEnded);
+      renderHostNews();
+    } else {
+      document.getElementById('stuTeamBadge').innerText = state.teamName;
+      document.getElementById('stuTeamWait').innerText = state.teamName;
+      document.getElementById('stuTeam').innerText = state.teamName;
+      document.getElementById('stuMarketBadge').innerText = state.marketOpen ? '🔓 장 열림' : '🔒 장 닫힘';
+      document.getElementById('stuMarketBadge').className = state.marketOpen ? 'px-2 py-0.5 rounded font-black text-[10px] bg-emerald-500/20 text-emerald-400' : 'px-2 py-0.5 rounded font-black text-[10px] bg-rose-500/20 text-rose-400';
+      
+      if(val.isMiniGameTime) {
+        switchScreen('screen-minigame-stu');
+        document.getElementById('mgStuName').innerText = `🎯 진행 서바이벌: ${val.miniGameName || '미니게임 타임'}`;
+        const mSBox = document.getElementById('mgStuSecretBox');
+        
+        if(state.miniWinner === state.teamName) {
+          mSBox.classList.remove('hidden');
+        } else {
+          mSBox.classList.add('hidden');
+        }
+      } else {
+        switchScreen('screen-student');
+        const sessionEndBox = document.getElementById('stuSessionEndBox');
+        if(state.sessionEnded && !state.marketOpen) {
+          // 오늘 수업 마무리 화면
+          sessionEndBox.classList.remove('hidden');
+          document.getElementById('stuWaiting').style.display = 'none';
+          document.getElementById('stuGame').style.display = 'none';
+          document.getElementById('stuSessionEndMsg').innerText = state.sessionEndMessage || '다음 시간에 이어서 진행할게요 🙌';
+          updateStudentSessionEndAsset();
+        } else {
+          sessionEndBox.classList.add('hidden');
+          if(state.round === 1 && !state.marketOpen && (!state.currentNews || state.currentNews.length === 0)) {
+            document.getElementById('stuWaiting').style.display = 'block';
+            document.getElementById('stuGame').style.display = 'none';
+          } else {
+            document.getElementById('stuWaiting').style.display = 'none';
+            document.getElementById('stuGame').style.display = 'block';
+            if(state.marketOpen) {
+              document.getElementById('stuMarketNotice').classList.add('hidden');
+            } else {
+              document.getElementById('stuMarketNotice').classList.remove('hidden');
+            }
+          }
+        }
+        updateStudentSessionDiffBadge();
+      }
+    }
+  });
+
+  teamsRef.on('value', snapshot => {
+    const val = snapshot.val() || {};
+    latestTeamsObj = val;
+    state.teams = Object.keys(val).map(k => ({name:k+'팀', ...val[k]}));
+    
+    const tSel = document.getElementById('targetTeamSelect');
+    if(tSel && state.isHost) {
+      const prev = tSel.value;
+      tSel.innerHTML = Object.keys(val).map(k=>`<option value="${k}">${k}모둠</option>`).join('');
+      if(prev && val[prev]) tSel.value = prev;
+    }
+
+    if(state.isHost) {
+      updateLobbyStatus(val);
+      renderHostTeamAssets(val); 
+      refreshResumeQrStatus();
+    } else {
+      const pureKey = state.teamName.replace('팀','');
+      const myData = val[pureKey];
+      if(myData) {
+        document.getElementById('stuCash').innerText = Math.floor(myData.cash).toLocaleString() + '원';
+        let totalAsset = myData.cash;
+        state.stocks.forEach((s, idx) => {
+          const qty = (myData.inventory ? myData.inventory[idx] : 0) || 0;
+          totalAsset += qty * s.price;
+        });
+        document.getElementById('stuAsset').innerText = Math.floor(totalAsset).toLocaleString() + '원';
+        state._myTotalAsset = Math.floor(totalAsset);
+        updateStudentSessionDiffBadge();
+        updateStudentSessionEndAsset();
+
+        const sBox = document.getElementById('stuSecretBox');
+        if(myData.secretMessage) {
+          sBox.classList.remove('hidden');
+          document.getElementById('stuSecretText').innerText = myData.secretMessage;
+          const mgSText = document.getElementById('mgStuSecretText');
+          if(mgSText) mgSText.innerText = myData.secretMessage;
+        } else {
+          sBox.classList.add('hidden');
+        }
+      }
+    }
+  });
+
+  stocksRef.on('value', snapshot => {
+    const val = snapshot.val();
+    if(val) state.stocks = val;
+    if(state.isHost) {
+      renderChartArea();
+      renderHostTeamAssets(latestTeamsObj); 
+    } else {
+      renderStudentTradeUI();
+    }
+  });
+
+  // 📜 실시간 거래 로그 (교사 화면에서만 표시)
+  if(logsRef) {
+    logsRef.limitToLast(50).on('value', snapshot => {
+      if(!state.isHost) return;
+      const val = snapshot.val() || {};
+      const arr = Object.values(val).sort((a,b) => (b.ts||0) - (a.ts||0));
+      renderTradeLogs(arr);
+    });
+  }
+}
+
+function renderTradeLogs(arr) {
+  const area = document.getElementById('tradeLogArea');
+  if(!area) return;
+  if(!arr || arr.length === 0) {
+    area.innerHTML = `<div class="text-slate-500 text-center py-3">아직 거래 기록이 없습니다.</div>`;
+    return;
+  }
+  area.innerHTML = arr.map(l => {
+    const d = new Date(l.ts || 0);
+    const time = d.toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+    const isBuy = l.type === 'buy';
+    const typeColor = isBuy ? 'text-emerald-400' : 'text-rose-400';
+    const typeLabel = isBuy ? '매수' : '매도';
+    return `<div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-black/20 border border-white/5">
+      <span class="text-slate-500 shrink-0">${time}</span>
+      <span class="font-black text-slate-200 shrink-0">${l.team || '-'}</span>
+      <span class="${typeColor} font-black shrink-0">${typeLabel}</span>
+      <span class="text-slate-300 flex-1 truncate">${l.stock || '-'}</span>
+      <span class="text-yellow-300 font-bold shrink-0">${(l.qty||0)}주 · ${(l.total||0).toLocaleString()}원</span>
+    </div>`;
+  }).join('');
+}
+
+function updateHeaderUI() {
+  document.getElementById('hClass').innerText = state.selectedClass ? state.selectedClass+'반' : '-반';
+  document.getElementById('hRound').innerText = state.round ? state.round+'라운드' : '-라운드';
+  document.getElementById('hStatus').innerText = state.marketOpen ? '개장 중' : '폐장 중';
+}
+
+function switchScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(id);
+  if(target) target.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ══════════════════════════════════════════════════════════════
+// 📰 [1단계] 뉴스 발표 — 이번 라운드의 뉴스를 정하고, 그 방향을 "계획(stockPlan)"에 저장한다.
+//    ❗주가는 아직 움직이지 않는다. 여기서 정한 방향이 "다음날 주가 반영" 때 그대로 적용되므로
+//      학생이 본 뉴스와 실제 주가 변동이 일치한다.
+// ══════════════════════════════════════════════════════════════
+function planRoundNews() {
+  if (!state.stocks || state.stocks.length === 0) {
+    state.stocks = JSON.parse(JSON.stringify(STOCKS));
+  }
+  let indices = [0,1,2,3,4,5,6,7,8,9];
+  indices.sort(() => Math.random() - 0.5);
+
+  let upStocks = indices.slice(0, 5);
+  let downStocks = indices.slice(5, 10);
+
+  // 공개 헤드라인 뉴스: 상승 2 + 하락 2 종목
+  let headlineIndices = [...upStocks.slice(0, 2), ...downStocks.slice(0, 2)];
+
+  let plan = new Array(10);
+  let chosenNews = [];
+
+  for (let idx = 0; idx < 10; idx++) {
+    const sName = state.stocks[idx].name;
+    const dir = upStocks.includes(idx) ? 'up' : 'down';
+
+    // 소폭 변동 3~11%
+    let rate = 0.03 + Math.random() * 0.08;
+    if (dir === 'down') rate = -rate;
+    plan[idx] = { rate: rate, dir: dir };
+
+    if (headlineIndices.includes(idx)) {
+      let pool = dir === 'up' ? RANDOM_NEWS_POOL.up : RANDOM_NEWS_POOL.down;
+      let picked = pool[Math.floor(Math.random() * pool.length)];
+      chosenNews.push({
+        stock: sName,
+        dir: dir,
+        title: `[이슈] ${sName}, ${picked.title}`,
+        text: `${sName} 관련 소식입니다.\n\n${picked.text}`
+      });
+    }
+  }
+
+  // 🎲 낮은 확률로 "시장의 반전" — 헤드라인 종목 중 1개만 실제 방향을 뒤집는다(뉴스는 그대로).
+  //    → 대부분은 뉴스대로 가되, 가끔만 예상을 벗어나게 하여 긴장감을 준다.
+  if (Math.random() < NEWS_SURPRISE_CHANCE && headlineIndices.length > 0) {
+    const pick = headlineIndices[Math.floor(Math.random() * headlineIndices.length)];
+    const flipped = -plan[pick].rate * (0.5 + Math.random() * 0.5); // 반대 방향으로, 다소 약하게
+    plan[pick].rate = flipped;
+    plan[pick].dir = flipped >= 0 ? 'up' : 'down';
+    plan[pick].surprise = true;
+  }
+
+  chosenNews.sort(() => Math.random() - 0.5);
+  state.stockPlan = plan;
+
+  const currentDbRef = db.ref(`games/class_${state.selectedClass}`);
+  currentDbRef.child('meta').update({
+    currentNews: chosenNews,
+    stockPlan: plan
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// 🌙 [2단계] 다음날 주가 반영 — 발표된 뉴스(=계획)대로 실제 주가를 움직인다.
+//    찌라시(대형 변동) 예약이 있으면 그 종목만 대폭 변동으로 덮어쓴다.
+// ══════════════════════════════════════════════════════════════
+function applyPlannedPrices() {
+  if (!state.stocks || state.stocks.length === 0) {
+    state.stocks = JSON.parse(JSON.stringify(STOCKS));
+  }
+
+  let plan = state.stockPlan;
+  // 계획이 없는 예외 상황이면 즉석에서 소폭 무작위 생성 (안전장치)
+  if (!plan || plan.length !== 10) {
+    plan = new Array(10);
+    let idxs = [0,1,2,3,4,5,6,7,8,9];
+    idxs.sort(() => Math.random() - 0.5);
+    let up = idxs.slice(0, 5);
+    for (let i = 0; i < 10; i++) {
+      let r = 0.03 + Math.random() * 0.08;
+      if (!up.includes(i)) r = -r;
+      plan[i] = { rate: r };
+    }
+  }
+
+  // 🔥 찌라시 예약 종목은 대폭 변동(35~60%)으로 덮어쓴다
+  if (state.pendingBigMover && state.pendingBigMover.stock) {
+    const bIdx = state.stocks.findIndex(s => s.name === state.pendingBigMover.stock);
+    if (bIdx >= 0) {
+      let br = 0.35 + Math.random() * 0.25;
+      if (state.pendingBigMover.dir === 'down') br = -br;
+      plan[bIdx] = { rate: br, big: true };
+    }
+  }
+
+  for (let idx = 0; idx < 10; idx++) {
+    const rate = (plan[idx] && typeof plan[idx].rate === 'number') ? plan[idx].rate : 0;
+    let oldPrice = state.stocks[idx].price;
+    let newPrice = Math.floor(oldPrice * (1 + rate));
+    if (newPrice < 5000) newPrice = 5000;
+    state.stocks[idx].prevPrice = oldPrice;
+    state.stocks[idx].price = newPrice;
+  }
+
+  state.stockPlan = null;
+  const currentDbRef = db.ref(`games/class_${state.selectedClass}`);
+  currentDbRef.child('stocks').set(state.stocks).then(() => {
+    currentDbRef.child('meta').update({
+      pendingBigMover: null, // 이번 반영에 사용했으므로 예약 초기화
+      stockPlan: null        // 계획 소진
+    });
+  });
+}
+
+/* ══════════ 이벤트 세팅 ══════════ */
+function setupDOMEvents() {
+
+  bindBtn('btnEnterClass', () => {
+    if(!state.selectedClass) {
+       alert('진행할 학급(반)을 먼저 탭하여 활성화하세요.');
+       return;
+    }
+    document.getElementById('rosterLabel').innerText = state.selectedClass + '반';
+    switchScreen('screen-roster');
+  });
+
+  bindBtn('btnContinueGame', () => {
+    if(!state.selectedClass || !metaRef) return;
+    metaRef.once('value', snap => {
+      const meta = snap.val() || {};
+      verifyHostAccess(state.selectedClass, meta.hostPin, ok => {
+        if(!ok) return;
+        state.isHost = true;
+        initFirebaseSync();
+        switchScreen('screen-host');
+      });
+    });
+  });
+
+  bindBtn('btnNewGame', () => {
+    if(confirm('기존 저장 데이터가 완전히 영구 손실됩니다. 진짜 새로 시작할까요?')) {
+      document.getElementById('rosterLabel').innerText = state.selectedClass + '반';
+      switchScreen('screen-roster');
+    }
+  });
+
+  bindBtn('btnLoadDemo', () => {
+    document.getElementById('studentInput').value = "강호동\n유재석\n신동엽\n이경규\n김구라\n전현무\n김숙\n박나래\n장도연\n노홍철\n하하\n정형돈\n정준하\n박명수\n길성준\n조세호\n남창희\n이수근";
+    const preview = document.getElementById('teamPreview');
+    if(preview) preview.innerHTML = `<div class="text-emerald-400 font-bold col-span-full">✅ 18명의 예시 명단이 주입되었습니다.<br>이제 아래의 [6팀 랜덤 배정] 버튼을 클릭하세요!</div>`;
+  });
+
+  bindBtn('btnBackSelect', () => switchScreen('screen-select'));
+  bindBtn('btnBackRoster', () => switchScreen('screen-roster'));
+
+  bindBtn('btnAssign', () => {
+    const text = document.getElementById('studentInput').value.trim();
+    const previewArea = document.getElementById('teamPreview');
+    
+    if(!text) {
+      previewArea.innerHTML = `<div class="text-rose-400 font-bold p-3 bg-rose-500/20 rounded-xl border border-rose-500/50 col-span-full">⚠️ 명단 입력칸이 비어있습니다. 학생 이름을 적어주세요.</div>`;
+      return;
+    }
+    
+    let names = text.split(/[\n\r\t,]+/).map(n => n.trim()).filter(n => n.length > 0);
+    if (names.length === 1 && names[0].includes(' ')) {
+      names = names[0].split(/\s+/).map(n => n.trim()).filter(n => n.length > 0);
+    }
+
+    if(names.length < 6) {
+      previewArea.innerHTML = `
+        <div class="text-rose-400 font-bold p-3 bg-rose-500/20 rounded-xl border border-rose-500/50 col-span-full">
+          ⚠️ 현재 <b>${names.length}명</b>만 인식되었습니다.<br>
+          6개 모둠을 만들려면 최소 <b>6명 이상</b>의 이름이 필요합니다.<br>
+          (엔터키로 줄을 바꾸거나 띄어쓰기로 확실히 구분해주세요)
+        </div>`;
+      return;
+    }
+
+    names.sort(() => Math.random() - 0.5);
+    
+    let dbTeams = {};
+    for(let i=1; i<=6; i++) {
+      dbTeams[i] = { cash: START_CASH, members: [], inventory: [0,0,0,0,0,0,0,0,0,0], secretMessage: "" };
+    }
+    names.forEach((name, index) => {
+      const teamIdx = (index % 6) + 1;
+      dbTeams[teamIdx].members.push(name);
+    });
+
+    let previewHtml = '';
+    for(let i=1; i<=6; i++) {
+      previewHtml += `
+        <div class="p-3 rounded-xl bg-white/5 border border-emerald-500/30">
+          <div class="text-xs font-black text-emerald-400 mb-1">${i}모둠 (${dbTeams[i].members.length}명)</div>
+          <div class="text-xs text-slate-200 break-all leading-relaxed">${dbTeams[i].members.join(', ')}</div>
+        </div>
+      `;
+    }
+    previewArea.innerHTML = previewHtml;
+    document.getElementById('rosterNext').classList.remove('hidden');
+    state.tempTeams = dbTeams;
+  });
+
+  bindBtn('btnGoLobby', () => {
+    if(!state.tempTeams) {
+      alert('먼저 명단을 입력하고 [6팀 랜덤 배정] 버튼을 눌러주세요.');
+      return;
+    }
+
+    // 🔒 이 반을 함께 운영할 교사용 PIN 설정 (취소 시 보호 없이 진행)
+    let hostPin = prompt('🔒 이 반의 교사 운영 모드 접근을 보호할 PIN을 설정하세요.\n(같이 진행하는 선생님과 이 PIN을 공유하세요)\n\n※ 취소를 누르면 PIN 보호 없이 진행됩니다.');
+    if(hostPin !== null) hostPin = hostPin.trim();
+    const finalPin = (hostPin && hostPin.length > 0) ? hostPin : null;
+    
+    const initialMeta = {
+      round: 1,
+      marketOpen: false,
+      isMiniGameTime: false,
+      miniGameName: "",
+      miniWinner: "",
+      hostPin: finalPin
+    };
+
+    const clsRef = db.ref(`games/class_${state.selectedClass}`);
+    clsRef.child('meta').set(initialMeta);
+    clsRef.child('stocks').set(STOCKS);
+    clsRef.child('teams').set(state.tempTeams).then(() => {
+      state.isHost = true;
+      if(finalPin) sessionStorage.setItem(`hostPin_${state.selectedClass}`, finalPin);
+      initFirebaseSync();
+      buildQrGrid();
+      switchScreen('screen-lobby');
+    }).catch(() => {
+      alert('데이터 저장 중 문제가 발생했습니다. 인터넷 연결 상태를 확인해주세요.');
+    });
+  });
+
+  bindBtn('btnStartGame', () => {
+    planRoundNews();   // 1라운드 뉴스 발표 (주가는 아직 그대로, 이번 라운드 [다음날 주가 반영] 때 뉴스대로 움직임)
+    switchScreen('screen-host');
+  });
+
+  bindBtn('btnRoundStart', () => {
+    metaRef.update({ marketOpen: true, isMiniGameTime: false, sessionEnded: false });
+  });
+
+  bindBtn('btnRoundEnd', () => {
+    metaRef.child('marketOpen').set(false);
+    stopTimer();
+  });
+
+  bindBtn('btnEndSession', () => {
+    if(!state.selectedClass) return alert('반이 선택되지 않았습니다.');
+    const proceed = () => {
+      stopTimer();
+      // 팀별 현재 총 자산 스냅샷 계산
+      const snapshot = {};
+      Object.keys(latestTeamsObj || {}).forEach(k => {
+        const t = latestTeamsObj[k];
+        let total = t.cash || 0;
+        state.stocks.forEach((s, idx) => {
+          const qty = (t.inventory ? t.inventory[idx] : 0) || 0;
+          total += qty * s.price;
+        });
+        snapshot[k] = Math.floor(total);
+      });
+      const msgInput = document.getElementById('sessionEndMsgInput');
+      const customMsg = (msgInput && msgInput.value.trim()) || '오늘 수업은 여기까지! 다음 시간에 이어서 진행할게요 🙌';
+      metaRef.update({
+        marketOpen: false,
+        sessionEnded: true,
+        sessionEndMessage: customMsg,
+        lastSessionSnapshot: snapshot,
+        lastSessionSnapshotAt: Date.now()
+      }).then(() => {
+        alert('✅ 오늘 차시가 저장되었습니다! 학생 화면에 "오늘은 여기까지" 안내가 표시됩니다.\n다음 시간에 [이어서 진행하기] → [거래 개장]을 누르면 자동으로 재개됩니다.');
+        if(msgInput) msgInput.value = '';
+      });
+    };
+    if(state.marketOpen) {
+      if(confirm('시장이 아직 열려있습니다. 자동으로 거래를 마감하고 차시를 종료할까요?')) proceed();
+    } else {
+      proceed();
+    }
+  });
+
+  bindBtn('btnNextDay', () => {
+    if(state.marketOpen) {
+       alert('반드시 [거래 마감 (시장 정지)] 처리를 진행한 후 다음 주가를 산출해야 합니다.');
+       return;
+    }
+    // 이미 이번 라운드 주가가 반영된 상태면 재반영하지 않고 결과 화면만 다시 보여준다
+    if(state.pendingRoundAdvance) {
+      alert('이미 이번 라운드 주가가 반영되었습니다. [다음 라운드 진행하기]를 눌러 넘어가세요.');
+      showPriceRevealScreen(state.round);
+      return;
+    }
+    // ✅ 발표된 뉴스(계획)대로 실제 주가를 반영 → 뉴스와 주가 방향이 일치한다
+    applyPlannedPrices();
+    state.pendingRoundAdvance = true;   // 다음 라운드 진행 대기 상태
+    // 🌙 변동 결과를 한눈에 보여주는 리빌 화면
+    showPriceRevealScreen(state.round);
+  });
+
+  // 🌙 다음 라운드로 실제 진행 (리빌 화면 / 순위 화면 어디서 눌러도 동일)
+  function proceedToNextRound() {
+    const finished = state.round;
+    state.pendingRoundAdvance = false;
+
+    // 2라운드 마감은 미니게임으로 (기존 동작 유지)
+    if(finished === 2) {
+      alert('2라운드가 마감되었습니다! 미니게임 특별 보상 배포 페이지로 자동 진입합니다.');
+      openMiniGameManager();
+      return;
+    }
+
+    const nextRound = finished + 1;
+    db.ref(`games/class_${state.selectedClass}/meta/round`).set(nextRound).then(() => {
+      planRoundNews(); // 다음 라운드 뉴스 발표 (주가는 이번 라운드 [다음날 주가 반영] 때 뉴스대로 움직임)
+      switchScreen('screen-host');
+      alert(`${nextRound}라운드 뉴스가 발표되었습니다! 뉴스를 확인하고 [거래 개장]으로 시장을 열어주세요.`);
+    });
+  }
+
+  // 🌙 리빌 화면 - 다음 라운드 진행하기
+  bindBtn('btnRevealNext', () => proceedToNextRound());
+  // 🌙 순위 화면 - 다음 라운드 진행하기 (자산 확인 후에도 진행 가능)
+  bindBtn('btnResultNext', () => proceedToNextRound());
+
+  // 🌙 리빌 화면 - 자산 순위 먼저 보기 (선택)
+  bindBtn('btnRevealRanking', () => {
+    showRankingScreen();
+  });
+
+  // 🙈 모둠 금액 가리기 / 보이기 토글
+  bindBtn('btnToggleAssets', () => {
+    state.hideAssets = !state.hideAssets;
+    const b = document.getElementById('btnToggleAssets');
+    if(b) {
+      b.innerText = state.hideAssets ? '👁 금액 보이기' : '🙈 금액 가리기';
+      b.classList.toggle('bg-yellow-400', state.hideAssets);
+      b.classList.toggle('text-slate-950', state.hideAssets);
+      b.classList.toggle('bg-white/10', !state.hideAssets);
+    }
+    renderHostTeamAssets(latestTeamsObj || {});
+  });
+
+  bindBtn('btnEndGameEarly', () => {
+    if(confirm('정말로 게임을 이대로 완전히 종료하고 최종 순위 결과를 띄우시겠습니까?')) {
+      state.pendingRoundAdvance = false;
+      metaRef.update({ marketOpen: false });
+      stopTimer();
+      showRankingScreen();
+      document.getElementById('resultTitle').innerText = `🏆 최종 ${state.round}라운드 종료 스코어보드`;
+      document.getElementById('resultDesc').innerText = `모든 거래가 종료되었습니다. 최종 우승 모둠을 축하해주세요!`;
+    }
+  });
+
+  bindBtn('btnMiniDone', () => {
+    if(!mgSelectedWinner) {
+       alert('우승을 거머쥔 1등 모둠 배정이 선택되지 않았습니다.');
+       return;
+    }
+    const tNum = mgSelectedWinner.replace('모둠','').replace('팀','').trim();
+    
+    // 🔥 미니게임 우승 특권: 실제 대형 변동 종목 찌라시 투하!
+    if(mgSelectedReward === 'hint' || mgSelectedReward === 'both') {
+      const rStock = STOCKS[Math.floor(Math.random() * STOCKS.length)];
+      const dir = Math.random() > 0.5 ? 'up' : 'down';
+      const hintMsg = makeHintMessage(rStock.name, dir);
+
+      metaRef.update({
+        miniWinner: mgSelectedWinner + '팀',
+        pendingBigMover: { stock: rStock.name, dir }
+      });
+
+      db.ref(`games/class_${state.selectedClass}/teams/${tNum}/secretMessage`).set(
+        `[🏆 미니게임 우승 특권! 극비 찌라시 입수]\n\n${hintMsg}`
+      );
+    }
+
+    if(mgSelectedReward === 'cash' || mgSelectedReward === 'both') {
+      const bonusAmt = parseInt(document.getElementById('mgCashAmt').value) || 300000;
+      db.ref(`games/class_${state.selectedClass}/teams/${tNum}/cash`).transaction(c => (c || 0) + bonusAmt);
+    }
+
+    metaRef.update({
+      round: 3,
+      isMiniGameTime: false,
+      marketOpen: false
+    }).then(() => {
+      planRoundNews(); // 미니게임 이후(3라운드) 뉴스 발표 — 주가는 다음 [주가 반영] 때 뉴스대로 움직임
+      alert('미니게임 연계 보상 정산이 완전히 끝났습니다. 교사 제어창으로 돌아갑니다.');
+      switchScreen('screen-host');
+    });
+  });
+
+  document.querySelectorAll('.timerBtn').forEach(b => {
+    b.onclick = () => startTimer(parseInt(b.dataset.sec));
+  });
+  
+  bindBtn('btnTimerStop', () => stopTimer());
+
+  bindBtn('btnShuffleNews', () => {
+    if(confirm('새로운 무작위 뉴스로 다시 뽑으시겠습니까? (주가는 움직이지 않고, 다음 [주가 반영] 때 새 뉴스대로 반영됩니다)')) {
+      planRoundNews();
+    }
+  });
+
+  bindBtn('btnCloseTv', () => document.getElementById('tvModal').style.display = 'none');
+  bindBtn('btnCloseModal', () => document.getElementById('qrModal').style.removeProperty('display'));
+  bindBtn('btnBackHost', () => switchScreen('screen-host'));
+  bindBtn('btnToLobby', () => { buildQrGrid(); switchScreen('screen-lobby'); });
+
+  // 📱 다음 차시 재접속용 QR 화면 열기 (게임 데이터는 그대로, 학생이 다시 스캔해서 복귀)
+  bindBtn('btnShowQr', () => {
+    buildQrGrid('qrGridResume', 140);
+    refreshResumeQrStatus();
+    switchScreen('screen-qr');
+  });
+  bindBtn('btnQrBack', () => switchScreen('screen-host'));
+
+  bindBtn('btnStuRefresh', () => { alert('파이어베이스 실시간 동기화를 새로고침합니다.'); initFirebaseSync(); });
+  
+  bindBtn('btnMiniSkip', () => {
+    metaRef.update({ round: 3, isMiniGameTime: false });
+    switchScreen('screen-host');
+  });
+
+  bindBtn('btnReset', () => {
+    if(!state.selectedClass) { alert('지정된 학급이 누락되었습니다.'); return; }
+    if(!confirm(`⚠️ 진짜로 [${state.selectedClass}반]의 실시간 자산 전체 데이터를 포맷하시겠습니까?`)) return;
+    // 🔒 오조작 방지: 정확한 문구를 입력해야만 실제 삭제 진행
+    const typed = prompt('정말로 삭제하려면 아래에 정확히 "초기화" 라고 입력하세요.');
+    if(typed !== '초기화') { alert('입력이 일치하지 않아 초기화가 취소되었습니다.'); return; }
+    db.ref(`games/class_${state.selectedClass}`).remove().then(() => {
+      alert('완전 초기화 처리가 수행되었습니다.');
+      location.reload();
+    });
+  });
+
+  bindBtn('btnSendSecret', () => {
+    const team = document.getElementById('targetTeamSelect').value;
+    if(!team) return alert('대상을 선택하세요.');
+    const rStock = STOCKS[Math.floor(Math.random() * STOCKS.length)];
+    const dir = Math.random() > 0.5 ? 'up' : 'down';
+    const msg = makeHintMessage(rStock.name, dir);
+    metaRef.update({ pendingBigMover: { stock: rStock.name, dir } });
+    db.ref(`games/class_${state.selectedClass}/teams/${team}/secretMessage`).set(msg);
+    alert(`✅ ${team}모둠에 극비 찌라시를 은밀하게 전송했습니다.\n(어떤 종목·방향인지는 해당 모둠 화면에만 표시됩니다.)`);
+  });
+
+  bindBtn('btnApplyCashMod', () => {
+    const team = document.getElementById('targetTeamSelect').value;
+    const amt = parseInt(document.getElementById('inputCashMod').value);
+    if(!team || !amt) return alert('모둠 지정 또는 금액 입력값이 비어있습니다.');
+    db.ref(`games/class_${state.selectedClass}/teams/${team}/cash`).transaction(c => (c || 0) + amt);
+    alert('투자 가용 자금 가감 정산 완료');
+  });
+
+  const stMod = document.getElementById('stockSelectMod');
+  if (stMod) {
+    stMod.innerHTML = STOCKS.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');
+  }
+
+  bindBtn('btnApplyStockMod', () => {
+    const team = document.getElementById('targetTeamSelect').value;
+    const sIdx = document.getElementById('stockSelectMod').value;
+    const qty = parseInt(document.getElementById('inputStockMod').value);
+    if(!team || !qty) return alert('정확한 타겟 수량을 기술하세요.');
+    db.ref(`games/class_${state.selectedClass}/teams/${team}/inventory/${sIdx}`).transaction(q => (q || 0) + qty);
+    alert('보유 주식 인벤토리 강제 변경 수정 완료');
+  });
+}
+
+function startTimer(duration) {
+  stopTimer();
+  document.getElementById('timerWrap').style.display = 'flex';
+  document.getElementById('btnTimerStop').style.display = 'inline-block';
+  
+  let timer = duration;
+  const ring = document.getElementById('timerRing');
+  const txt = document.getElementById('timerText');
+  const totalCircum = 2 * Math.PI * 18;
+
+  timerInterval = setInterval(() => {
+    let min = parseInt(timer / 60, 10);
+    let sec = parseInt(timer % 60, 10);
+    min = min < 10 ? "0" + min : min;
+    sec = sec < 10 ? "0" + sec : sec;
+
+    txt.innerText = min + ":" + sec;
+
+    const offset = totalCircum - (timer / duration) * totalCircum;
+    ring.style.strokeDashoffset = offset;
+
+    if (--timer < 0) {
+      stopTimer();
+      metaRef.child('marketOpen').set(false);
+      alert('⏱ 설정된 장 마감 제한 시간이 도래하여 주문 접수가 마감되었습니다.');
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if(timerInterval) clearInterval(timerInterval);
+  document.getElementById('timerWrap').style.removeProperty('display');
+  document.getElementById('btnTimerStop').style.removeProperty('display');
+}
+
+function renderHostNews() {
+  const area = document.getElementById('newsArea');
+  if(!state.currentNews || state.currentNews.length === 0) {
+    area.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center">아직 갱신된 경제 뉴스가 없습니다.</div>`;
+    return;
+  }
+  
+  area.innerHTML = state.currentNews.map((n, i) => `
+    <button class="news-card-btn p-3 rounded-xl bg-white/5 border border-white/20 flex flex-col gap-1" onclick="openTvModal(${i})">
+      <div class="flex items-center justify-between w-full">
+        <span class="text-[10px] font-black text-cyan-300">📰 시장 주요 이슈</span>
+        <span class="text-[10px] text-slate-400 font-bold">${n.stock}</span>
       </div>
-      <div class="flex flex-wrap gap-1.5">
-        ${t.members.map(m=>`<span class="chip px-2.5 py-1 rounded-full bg-white/10 text-xs">${m}</span>`).join('')}
-      </div>
-    </div>
+      <div class="text-xs font-black text-slate-100 truncate">${n.title}</div>
+    </button>
   `).join('');
 }
 
-/* ─── 로비 (QR 대기) ─── */
-function renderLobby(){
-  // joined 현황 localStorage에서 갱신
-  const raw = localStorage.getItem(lsKey());
-  if(raw){
-    const saved = JSON.parse(raw);
-    if(saved.joined) state.joined = saved.joined;
-  }
+function openTvModal(idx) {
+  const n = state.currentNews[idx];
+  if(!n) return;
+  document.getElementById('tvTitle').innerText = n.title;
+  document.getElementById('tvBody').innerText = n.text;
+  document.getElementById('tvModal').style.display = 'flex';
+}
 
-  const cnt = Object.values(state.joined).filter(Boolean).length;
-  document.getElementById('joinedCount').textContent = cnt;
+// 🔥 [신규 추가] 주가 변동률(%) 화면 표시 로직 - 교사용
+function renderChartArea() {
+  const area = document.getElementById('chartArea');
+  area.innerHTML = state.stocks.map((s, idx) => {
+    let changeHtml = '';
+    if(s.prevPrice && s.prevPrice > 0) {
+      let diff = s.price - s.prevPrice;
+      let pct = ((diff / s.prevPrice) * 100).toFixed(1);
+      if(diff > 0) {
+         changeHtml = `<span class="text-red-400 text-[10px] ml-1.5 font-bold">▲ +${pct}%</span>`;
+      } else if(diff < 0) {
+         changeHtml = `<span class="text-blue-400 text-[10px] ml-1.5 font-bold">▼ ${pct}%</span>`;
+      } else {
+         changeHtml = `<span class="text-slate-400 text-[10px] ml-1.5 font-bold">- 0.0%</span>`;
+      }
+    }
 
-  const grid = document.getElementById('qrGrid');
-  grid.innerHTML='';
-  state.teams.forEach(t=>{
-    const url = teamUrl(t.name);
-    const isJoined = !!state.joined[t.name];
-    const card = document.createElement('div');
-    card.className = `join-card${isJoined?' joined':''}`;
-    card.innerHTML=`
-      <div class="join-card-left">
-        <div class="qr-thumb" id="qrthumb-${t.name.replace(/\s/g,'')}"></div>
-        <div>
-          <div class="font-black">${t.name}</div>
-          <div class="join-members">${t.members.join(', ')}</div>
+    return `
+      <div class="p-2.5 rounded-xl bg-slate-900/60 border border-white/5 flex items-center justify-between text-xs">
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-slate-400 font-bold">${s.sector}</span>
+          <span class="font-black text-slate-200">${s.name}</span>
+        </div>
+        <div class="font-black text-yellow-300 tracking-wide flex items-center">
+          ${Math.floor(s.price).toLocaleString()}원
+          ${changeHtml}
         </div>
       </div>
-      <span class="join-badge${isJoined?' joined':''}">${isJoined?'✓ 접속됨':'대기중'}</span>
     `;
-    grid.appendChild(card);
-    const thumb = card.querySelector('.qr-thumb');
-    makeQR(thumb, url, 80);
-    thumb.onclick=()=>{
-      document.getElementById('qrModalLabel').textContent=`${t.name} QR`;
-      document.getElementById('qrModalUrl').textContent=url;
-      makeQR(document.getElementById('qrModalCanvas'), url, 260);
-      document.getElementById('qrModal').classList.remove('hidden');
-      document.getElementById('qrModal').classList.add('flex');
+  }).join('');
+}
+
+// 🌙 [신규] 주가 변동 리빌 화면 - 각 종목의 이전가 → 현재가(+%)를 한눈에 보여줌
+function showPriceRevealScreen(dayNum) {
+  switchScreen('screen-reveal');
+
+  const stocks = state.stocks || [];
+  let upCount = 0, downCount = 0;
+
+  document.getElementById('revealTitle').innerText = `🌙 ${dayNum ? dayNum + '일차 ' : ''}주가 변동 결과`;
+  document.getElementById('revealDesc').innerText = '장 마감 후 밤사이 각 종목의 주가가 다음처럼 변했습니다.';
+
+  const cardsHtml = stocks.map((s, idx) => {
+    const oldP = (s.prevPrice && s.prevPrice > 0) ? s.prevPrice : s.price;
+    const newP = s.price;
+    const diff = newP - oldP;
+    const pct = oldP > 0 ? (diff / oldP) * 100 : 0;
+    const isBig = Math.abs(pct) >= 25;
+
+    let dir, cls, arrow, pctColor, sign, badge = '';
+    if (diff > 0) {
+      dir = 'up'; upCount++;
+      cls = isBig ? 'reveal-big' : 'reveal-up';
+      arrow = '▲'; pctColor = 'text-red-400'; sign = '+';
+      if (isBig) badge = `<span class="absolute -top-2 -right-2 text-[11px] px-2 py-0.5 rounded-full bg-red-500 text-white font-black shadow-lg blink">🔥 급등</span>`;
+    } else if (diff < 0) {
+      dir = 'down'; downCount++;
+      cls = isBig ? 'reveal-big' : 'reveal-down';
+      arrow = '▼'; pctColor = 'text-blue-400'; sign = '';
+      if (isBig) badge = `<span class="absolute -top-2 -right-2 text-[11px] px-2 py-0.5 rounded-full bg-blue-500 text-white font-black shadow-lg blink">💥 급락</span>`;
+    } else {
+      dir = 'flat';
+      cls = 'reveal-flat'; arrow = '—'; pctColor = 'text-slate-400'; sign = '';
+    }
+
+    return `
+      <div class="reveal-card relative p-4 rounded-2xl bg-slate-900/70 border border-white/10 ${cls} flex flex-col gap-2" style="animation-delay:${idx * 0.07}s">
+        ${badge}
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/8 text-slate-300 font-bold">${s.sector}</span>
+          <span class="font-black text-white text-sm md:text-base truncate">${s.name}</span>
+        </div>
+        <div class="flex items-baseline gap-1.5 flex-wrap">
+          <span class="text-slate-500 line-through text-sm">${Math.floor(oldP).toLocaleString()}</span>
+          <span class="text-slate-500 text-sm">→</span>
+          <span class="reveal-newprice font-black text-yellow-300 text-lg md:text-2xl tracking-tight" data-old="${Math.floor(oldP)}" data-new="${Math.floor(newP)}">${Math.floor(oldP).toLocaleString()}</span>
+          <span class="text-slate-400 text-xs">원</span>
+        </div>
+        <div class="pct-pop ${pctColor} font-black text-xl md:text-2xl flex items-center gap-1">
+          <span>${arrow}</span>
+          <span>${sign}${pct.toFixed(1)}%</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('revealArea').innerHTML = cardsHtml;
+  document.getElementById('revealSummary').innerHTML =
+    `<span class="text-red-400">▲ 상승 ${upCount}</span> <span class="text-slate-500 mx-1">/</span> <span class="text-blue-400">▼ 하락 ${downCount}</span>`;
+
+  // 💫 새 주가로 숫자가 올라가는(카운트업) 연출
+  animateRevealPrices();
+}
+
+function animateRevealPrices() {
+  const els = document.querySelectorAll('#revealArea .reveal-newprice');
+  els.forEach(el => {
+    const oldV = parseInt(el.getAttribute('data-old'), 10) || 0;
+    const newV = parseInt(el.getAttribute('data-new'), 10) || 0;
+    if (oldV === newV) { el.textContent = newV.toLocaleString(); return; }
+    const duration = 900, start = performance.now();
+    function step(now) {
+      let t = Math.min((now - start) / duration, 1);
+      t = 1 - Math.pow(1 - t, 3); // ease-out
+      const cur = Math.round(oldV + (newV - oldV) * t);
+      el.textContent = cur.toLocaleString();
+      if (t < 1) requestAnimationFrame(step);
+      else el.textContent = newV.toLocaleString();
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+function renderHostTeamAssets(teamsObj) {
+  const area = document.getElementById('hostTeamAssetsArea');
+  if(!area) return;
+  
+  let html = '';
+  for(let i=1; i<=6; i++) {
+    const tData = teamsObj[i];
+    if(!tData) {
+      html += `<div class="p-3 rounded-2xl bg-black/20 border border-white/5 text-center text-slate-500 text-xs py-6">모둠 정보 없음</div>`;
+      continue;
+    }
+    
+    let totalAsset = tData.cash || 0;
+    if(state.stocks && state.stocks.length > 0) {
+      state.stocks.forEach((s, idx) => {
+        const qty = (tData.inventory && tData.inventory[idx]) ? tData.inventory[idx] : 0;
+        totalAsset += qty * s.price;
+      });
+    }
+
+    const isOnline = tData.online === true;
+
+    const totalDisplay = state.hideAssets
+      ? `<span class="tracking-widest text-slate-500">₩ ●●●●●</span>`
+      : `${Math.floor(totalAsset).toLocaleString()}원`;
+    const cashDisplay = state.hideAssets
+      ? `가용 현금: <span class="tracking-widest">•••••</span>`
+      : `가용 현금: ${Math.floor(tData.cash || 0).toLocaleString()}원`;
+
+    html += `
+      <div class="p-3 rounded-2xl ${isOnline ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-white/5 border-white/10'} border flex flex-col gap-1.5 transition-all">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-black ${isOnline ? 'text-emerald-400' : 'text-slate-300'}">${i}모둠</span>
+          <div class="dot ${isOnline ? 'on' : ''}"></div>
+        </div>
+        <div class="text-lg font-black text-white mt-1">${totalDisplay}</div>
+        <div class="text-[10px] text-slate-400">${cashDisplay}</div>
+      </div>
+    `;
+  }
+  area.innerHTML = html;
+}
+
+function openMiniGameManager() {
+  metaRef.update({ isMiniGameTime: true, marketOpen: false });
+  switchScreen('screen-minigame');
+  document.getElementById('mgRoundTitle').innerText = state.round;
+
+  const wb = document.getElementById('mgWinnerBtns');
+  wb.innerHTML = [1,2,3,4,5,6].map(i => `<button class="mgWBtn btn py-2.5 rounded-xl font-black text-xs glass border border-white/10" data-team="${i}모둠">${i}모둠</button>`).join('');
+  
+  wb.querySelectorAll('.mgWBtn').forEach(b => {
+    b.onclick = () => {
+      wb.querySelectorAll('.mgWBtn').forEach(x => { x.classList.remove('bg-yellow-400','text-slate-950'); x.classList.add('glass'); });
+      b.classList.add('bg-yellow-400','text-slate-950');
+      b.classList.remove('glass');
+      mgSelectedWinner = b.dataset.team;
     };
   });
 
-  document.getElementById('joinList').innerHTML = state.teams.map(t=>{
-    const isJoined=!!state.joined[t.name];
-    return `
-      <div class="row-status${isJoined?' joined':''}">
-        <div class="dot${isJoined?' on':''}"></div>
-        <div class="flex-1">
-          <span class="font-bold">${t.name}</span>
-          <span class="text-xs text-slate-400 ml-2">${t.members.join(', ')}</span>
-        </div>
-        <span class="text-sm ${isJoined?'text-emerald-300 font-bold':'text-slate-500'}">${isJoined?'접속됨':'미접속'}</span>
+  document.querySelectorAll('#mgPicker .mg-btn').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('#mgPicker .mg-btn').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+      mgSelectedGame = b.dataset.game;
+      
+      const customInput = document.getElementById('mgCustomName');
+      if(mgSelectedGame === '직접진행') customInput.classList.remove('hidden');
+      else customInput.classList.add('hidden');
+
+      const finalGName = mgSelectedGame === '직접진행' ? '교사 수동 종목' : mgSelectedGame;
+      metaRef.child('miniGameName').set(finalGName);
+    };
+  });
+
+  const bindRewardBtn = (id, type) => {
+    const btn = document.getElementById(id);
+    if(btn) {
+      btn.onclick = () => {
+        document.querySelectorAll('#screen-minigame .space-y-3 .mg-btn').forEach(x => x.classList.remove('sel'));
+        btn.classList.add('sel');
+        mgSelectedReward = type;
+        if(type==='cash' || type==='both') document.getElementById('mgCashWrap').classList.remove('hidden');
+        else document.getElementById('mgCashWrap').classList.add('hidden');
+      };
+    }
+  };
+  bindRewardBtn('mgRewardHint', 'hint');
+  bindRewardBtn('mgRewardCash', 'cash');
+  bindRewardBtn('mgRewardBoth', 'both');
+}
+
+function showRankingScreen() {
+  switchScreen('screen-result');
+  
+  let calcList = state.teams.map(t => {
+    let totalAsset = t.cash;
+    state.stocks.forEach((s, idx) => {
+      const qty = (t.inventory ? t.inventory[idx] : 0) || 0;
+      totalAsset += qty * s.price;
+    });
+    return { name: t.name, total: totalAsset, cash: t.cash, members: t.members ? t.members.join(', ') : '미등록' };
+  });
+
+  calcList.sort((a,b) => b.total - a.total);
+  const medals = ['🥇 1등', '🥈 2등', '🥉 3등', '🎖 4등', '🎖 5등', '🎖 6등'];
+  
+  document.getElementById('resultArea').innerHTML = calcList.map((c, i) => `
+    <div class="p-4 rounded-2xl ${i===0?'bg-yellow-400/10 border-2 border-yellow-400':'bg-white/5 border border-white/10'} flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-black ${i===0?'text-yellow-400':'text-cyan-300'}">${medals[i] || '🎖'}</span>
+        <span class="text-sm font-black text-white">${c.name}</span>
+      </div>
+      <div class="text-xl font-black text-emerald-400 mt-0.5">${Math.floor(c.total).toLocaleString()}원</div>
+      <div class="text-[10px] text-slate-400">가용 현금: ${Math.floor(c.cash).toLocaleString()}원</div>
+      <div class="text-[10px] text-slate-500 border-t border-white/5 pt-1.5 mt-1 truncate">소속원: ${c.members}</div>
+    </div>
+  `).join('');
+
+  // 🌙 주가 반영 직후라면(다음 라운드 대기 상태) 여기서도 진행 버튼을 노출
+  const rn = document.getElementById('btnResultNext');
+  if(rn) rn.style.display = state.pendingRoundAdvance ? '' : 'none';
+}
+
+function buildQrGrid(gridId, qrSize) {
+  const grid = document.getElementById(gridId || 'qrGrid');
+  if(!grid) return;
+  grid.innerHTML = '';
+  const size = qrSize || 64;
+  const currentBaseUrl = window.location.href.split('?')[0];
+
+  for(let i=1; i<=6; i++) {
+    const studentUrl = `${currentBaseUrl}?c=${state.selectedClass}&t=${i}`;
+    const wrap = document.createElement('div');
+    wrap.className = 'p-2 rounded-xl bg-white/5 border border-white/10 flex flex-col items-center gap-1';
+    
+    const qrDiv = document.createElement('div');
+    qrDiv.className = 'qr-thumb flex items-center justify-center';
+    if(size > 64) { qrDiv.style.width = size + 'px'; qrDiv.style.height = size + 'px'; }
+    qrDiv.onclick = () => showBigQr(studentUrl, `${i}모둠 학생 단말기 접속 링크 QR`);
+    
+    new QRCode(qrDiv, { text: studentUrl, width: size, height: size, correctLevel: QRCode.CorrectLevel.L });
+    
+    const lbl = document.createElement('span');
+    lbl.className = 'text-xs font-black text-slate-300';
+    lbl.innerText = `${i}모둠 QR`;
+    
+    wrap.appendChild(qrDiv);
+    wrap.appendChild(lbl);
+    grid.appendChild(wrap);
+  }
+}
+
+// 📱 재접속 QR 화면의 "접속 완료 모둠" 카운트 갱신
+function refreshResumeQrStatus() {
+  const el = document.getElementById('qrResumeCount');
+  if(!el) return;
+  const obj = latestTeamsObj || {};
+  let cnt = 0;
+  for(let i=1; i<=6; i++) { if(obj[i] && obj[i].online === true) cnt++; }
+  el.innerText = cnt;
+}
+
+function showBigQr(url, label) {
+  document.getElementById('qrModalLabel').innerText = label;
+  const canvas = document.getElementById('qrModalCanvas');
+  canvas.innerHTML = '';
+  new QRCode(canvas, { text: url, width: 220, height: 220 });
+  document.getElementById('qrModal').style.display = 'flex';
+}
+
+function updateLobbyStatus(teamsObj) {
+  let joinedCount = 0;
+  const listArea = document.getElementById('joinList');
+  listArea.innerHTML = '';
+
+  for(let i=1; i<=6; i++) {
+    const tData = teamsObj[i];
+    const mStr = tData && tData.members ? tData.members.join(', ') : '명단 없음';
+    
+    const isJoined = tData && tData.online === true;
+    if(isJoined) joinedCount++;
+
+    listArea.innerHTML += `
+      <div class="row-s ${isJoined?'joined':''}">
+        <div class="dot ${isJoined?'on':''}"></div>
+        <div class="text-xs font-black w-12">${i}모둠</div>
+        <div class="join-members truncate flex-1">${mStr}</div>
+        <span class="join-badge ${isJoined?'joined':''}">${isJoined?'접속 완료':'대기'}</span>
       </div>
     `;
-  }).join('');
+  }
+  document.getElementById('joinedCount').innerText = joinedCount;
 }
 
-/* ─── 사회자 화면 ─── */
-function renderHost(){
-  document.getElementById('hostClass').textContent=`${state.selectedClass}반`;
-  document.getElementById('hostRound').textContent=`${state.round}라운드`;
-  document.getElementById('hostStatus').textContent=state.started?'진행중':'대기';
-
-  document.getElementById('newsArea').innerHTML = state.currentNews.length
-    ? state.currentNews.map(n=>`
-        <div class="p-4 rounded-2xl bg-black/20 border border-white/10">
-          <div class="font-black">${n.title}</div>
-          <div class="text-sm text-slate-300 mt-1">${n.text}</div>
-          <div class="text-xs text-slate-500 mt-2">관련 종목: ${n.stock}</div>
-        </div>`).join('')
-    : `<div class="p-4 rounded-2xl bg-black/20 text-slate-400 text-sm">"라운드 시작" 버튼을 누르면 뉴스가 공개됩니다.</div>`;
-
-  document.getElementById('chartArea').innerHTML = STOCKS.map(s=>{
-    const p = state.prices[s.name]??s.price;
-    const diff = ((p-s.price)/s.price)*100;
-    return `
-      <div class="p-3 rounded-2xl bg-black/20 border border-white/10 flex items-center justify-between">
-        <div><span class="font-black">${s.name}</span><span class="text-xs text-slate-500 ml-2">${s.sector}</span></div>
-        <div class="text-right">
-          <div class="font-black">${Math.round(p).toLocaleString()}원</div>
-          <div class="text-xs ${diff>=0?'text-emerald-300':'text-rose-300'}">${diff>=0?'+':''}${diff.toFixed(1)}%</div>
-        </div>
-      </div>`;
-  }).join('');
-  updateHeader();
-}
-
-/* ─── 학생 화면 ─── */
-function renderStudent(teamName){
-  document.getElementById('stuTeam').textContent = teamName;
-  document.getElementById('stuCash').textContent = `${(state.cash[teamName]??100000).toLocaleString()}원`;
-  document.getElementById('stuAsset').textContent = `${teamAsset(teamName).total.toLocaleString()}원`;
-
+// 🔥 [신규 추가] 주가 변동률(%) 화면 표시 로직 - 학생용 스마트폰
+function renderStudentTradeUI() {
   const area = document.getElementById('tradeArea');
-  if(!state.started){
-    area.innerHTML=`<div class="p-5 rounded-2xl bg-black/20 text-slate-400 text-sm text-center">⏳ 선생님이 라운드를 시작할 때까지 기다려주세요.<br><span class="text-xs mt-1 block">새로고침 버튼을 누르면 상태가 갱신됩니다.</span></div>`;
+  const pureKey = state.teamName.replace('팀','');
+  const myData = state.teams.find(t => t.name === state.teamName || t.name === pureKey + '팀');
+  if(!myData) {
+    area.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">모둠 정보를 수신 중입니다...</div>';
     return;
   }
-  area.innerHTML = STOCKS.map(s=>{
-    const price = Math.round(state.prices[s.name]||s.price);
-    const qty = state.holdings[teamName]?.[s.name]||0;
-    return `
-      <div class="p-4 rounded-2xl bg-black/20 border border-white/10 flex items-center justify-between gap-3">
-        <div class="flex-1 min-w-0">
-          <div class="font-black">${s.name} <span class="text-xs text-slate-400 font-normal">${s.sector}</span></div>
-          <div class="text-sm text-slate-300 mt-0.5">현재가 ${price.toLocaleString()}원 · 보유 ${qty}주</div>
-        </div>
-        <div class="flex gap-2 flex-shrink-0">
-          <button class="tradeBtn btn px-3 py-2 rounded-xl bg-emerald-400 text-slate-950 font-black text-sm" data-a="buy" data-s="${s.name}">매수</button>
-          <button class="tradeBtn btn px-3 py-2 rounded-xl bg-rose-400 text-white font-black text-sm" data-a="sell" data-s="${s.name}">매도</button>
-        </div>
-      </div>`;
-  }).join('');
 
-  document.querySelectorAll('.tradeBtn').forEach(btn=>{
-    btn.onclick=()=>{
-      const stock=btn.dataset.s, action=btn.dataset.a;
-      const price=Math.round(state.prices[stock]||0);
-      if(action==='buy'){
-        if((state.cash[teamName]||0)<price) return alert('현금이 부족합니다.');
-        state.cash[teamName]-=price;
-        state.holdings[teamName][stock]=(state.holdings[teamName][stock]||0)+1;
+  area.innerHTML = state.stocks.map((s, idx) => {
+    const currentQty = (myData.inventory ? myData.inventory[idx] : 0) || 0;
+    
+    let changeHtml = '';
+    if(s.prevPrice && s.prevPrice > 0) {
+      let diff = s.price - s.prevPrice;
+      let pct = ((diff / s.prevPrice) * 100).toFixed(1);
+      if(diff > 0) {
+         changeHtml = `<span class="text-red-400 text-[10px] ml-1 font-bold">▲ +${pct}%</span>`;
+      } else if(diff < 0) {
+         changeHtml = `<span class="text-blue-400 text-[10px] ml-1 font-bold">▼ ${pct}%</span>`;
       } else {
-        if((state.holdings[teamName][stock]||0)<=0) return alert('보유 주식이 없습니다.');
-        state.holdings[teamName][stock]-=1;
-        state.cash[teamName]+=price;
+         changeHtml = `<span class="text-slate-400 text-[10px] ml-1 font-bold">- 0.0%</span>`;
       }
-      // 매수/매도 결과를 localStorage에 저장 → 선생님 화면에서 갱신 가능
-      save();
-      renderStudent(teamName);
-    };
-  });
-}
+    }
 
-/* ─── 결과 화면 ─── */
-function renderResult(){
-  const box = document.getElementById('resultArea');
-  if(!state.teams.length){ box.innerHTML=`<div class="p-4 text-slate-400">결과 없음</div>`; return; }
-  const sorted = [...state.teams].sort((a,b)=>teamAsset(b.name).total-teamAsset(a.name).total);
-  const medals=['🥇 1위','🥈 2위','🥉 3위','4위','5위','6위'];
-  const colors=['text-yellow-300','text-slate-300','text-amber-600','text-slate-400','text-slate-400','text-slate-400'];
-  box.innerHTML = sorted.map((t,i)=>{
-    const a=teamAsset(t.name);
     return `
-      <div class="p-4 rounded-3xl bg-black/20 border border-white/10">
-        <div class="flex items-center justify-between mb-3">
-          <div class="font-black text-xl">${t.name}</div>
-          <div class="font-black ${colors[i]} text-sm">${medals[i]}</div>
+      <div class="p-3 rounded-2xl bg-white/5 border border-white/10 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[9px] bg-cyan-400/20 text-cyan-300 font-bold px-1.5 py-0.5 rounded">${s.sector}</span>
+            <span class="text-xs font-black text-slate-200 ml-1">${s.name}</span>
+          </div>
+          <div class="text-right">
+            <div class="text-xs font-black text-yellow-300 flex items-center justify-end">
+              ${Math.floor(s.price).toLocaleString()}원
+              ${changeHtml}
+            </div>
+            <div class="text-[9px] text-slate-400 mt-0.5">보유량: <span class="text-emerald-400 font-bold">${currentQty}주</span></div>
+          </div>
         </div>
-        <div class="space-y-1 text-sm text-slate-300">
-          <div>현금: <span class="font-bold text-white">${a.cash.toLocaleString()}원</span></div>
-          <div>주식: <span class="font-bold text-white">${Object.entries(state.holdings[t.name]||{}).filter(([,q])=>q>0).map(([n,q])=>`${n} ${q}주`).join(', ')||'없음'}</span></div>
-        </div>
-        <div class="mt-3 pt-3 border-t border-white/10 flex items-center justify-between">
-          <span class="text-slate-400 text-sm">총 평가금</span>
-          <span class="font-black text-cyan-300 text-lg">${a.total.toLocaleString()}원</span>
-        </div>
-      </div>`;
+        
+        ${state.marketOpen ? `
+          <div class="flex items-center justify-between gap-1 bg-black/20 p-1 rounded-xl">
+            <div class="flex items-center gap-0.5">
+              <button class="w-7 h-7 rounded bg-white/10 font-black text-xs" onclick="changeOrderQty('${idx}', -5)">-5</button>
+              <button class="w-7 h-7 rounded bg-white/10 font-black text-xs" onclick="changeOrderQty('${idx}', -1)">-1</button>
+              <input id="input_qty_${idx}" type="number" class="w-10 h-7 text-center bg-slate-900 text-white font-black text-xs rounded outline-none" value="1" min="1"/>
+              <button class="w-7 h-7 rounded bg-white/10 font-black text-xs" onclick="changeOrderQty('${idx}', 1)">+1</button>
+              <button class="w-7 h-7 rounded bg-white/10 font-black text-xs" onclick="changeOrderQty('${idx}', 5)">+5</button>
+            </div>
+            <div class="flex gap-1">
+              <button class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs btn" onclick="executeTrade('${idx}', 'buy')">매수</button>
+              <button class="px-2.5 py-1.5 rounded-lg bg-rose-500 text-white font-black text-xs btn" onclick="executeTrade('${idx}', 'sell')">매도</button>
+            </div>
+          </div>
+        ` : `<div class="text-center text-[10px] text-slate-400 bg-black/10 py-1 rounded-xl font-bold">🔒 현재 시장 호가 접수가 제한되었습니다.</div>`}
+      </div>
+    `;
   }).join('');
 }
 
-/* ─── 뉴스 / 주가 변동 ─── */
-function randomNews(){ state.currentNews=shuffle(NEWS_POOL).slice(0,4); renderHost(); save(); }
-function applyDayChange(){
-  state.currentNews.forEach(n=>{
-    const base=STOCKS.find(s=>s.name===n.stock); if(!base) return;
-    const cur=state.prices[n.stock]||base.price;
-    state.prices[n.stock]=Math.max(1000,Math.round(cur*(1+n.effect+(Math.random()*.04-.02))));
-  });
-  STOCKS.forEach(s=>{
-    if(!state.currentNews.some(n=>n.stock===s.name)){
-      const cur=state.prices[s.name]||s.price;
-      state.prices[s.name]=Math.max(1000,Math.round(cur*(1+(Math.random()*.08-.04))));
-    }
-  });
-  state.round++;
-  renderHost(); renderResult(); save();
+function changeOrderQty(idx, val) {
+  const inp = document.getElementById(`input_qty_${idx}`);
+  if(!inp) return;
+  let cur = parseInt(inp.value) || 1;
+  cur += val;
+  if(cur < 1) cur = 1;
+  inp.value = cur;
 }
 
-/* ─── 이벤트 ─── */
-document.querySelectorAll('.classBtn').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    document.querySelectorAll('.classBtn').forEach(b=>{b.classList.remove('bg-yellow-400','text-slate-950');b.classList.add('bg-white/10');});
-    btn.classList.add('bg-yellow-400','text-slate-950'); btn.classList.remove('bg-white/10');
-    state.selectedClass=btn.dataset.class;
-    loadLS(); updateHeader(); renderTeamPreview(); renderHost(); renderResult();
+// 🔥 [개선] 매수/매도를 Firebase transaction으로 처리하여 동시 접속 시 데이터 유실을 방지하고,
+//    성공한 거래는 거래 로그(logs)에 기록한다.
+function executeTrade(stockIdx, type) {
+  if(!state.marketOpen) return alert('시장이 닫혀있어 주문을 제출할 수 없습니다.');
+  const qty = parseInt(document.getElementById(`input_qty_${stockIdx}`).value) || 0;
+  if(qty <= 0) return alert('주문 수량은 1주 이상이어야 합니다.');
+
+  const stock = state.stocks[stockIdx];
+  const totalPrice = stock.price * qty;
+  const pureKey = state.teamName.replace('팀','').trim();
+  const specificTeamRef = db.ref(`games/class_${state.selectedClass}/teams/${pureKey}`);
+
+  let failReason = null;
+
+  specificTeamRef.transaction(data => {
+    if(!data) return data; // 팀 데이터가 아직 없으면 트랜잭션 중단
+
+    let curCash = data.cash || 0;
+    let inv = data.inventory ? data.inventory.slice() : [0,0,0,0,0,0,0,0,0,0];
+    let curQty = inv[stockIdx] || 0;
+
+    if(type === 'buy') {
+      if(curCash < totalPrice) { failReason = 'cash'; return; } // 트랜잭션 취소 (undefined 반환)
+      curCash -= totalPrice;
+      curQty += qty;
+    } else {
+      if(curQty < qty) { failReason = 'stock'; return; } // 트랜잭션 취소
+      curCash += totalPrice;
+      curQty -= qty;
+    }
+
+    inv[stockIdx] = curQty;
+    data.cash = curCash;
+    data.inventory = inv;
+    return data;
+  }, (error, committed) => {
+    if(error) {
+      alert('⚠️ 거래 처리 중 오류가 발생했습니다. 네트워크 상태를 확인 후 다시 시도해주세요.');
+      return;
+    }
+    if(!committed) {
+      if(failReason === 'cash') alert('❌ 모둠 보유 현금이 부족하여 매수 주문이 거절되었습니다.');
+      else if(failReason === 'stock') alert('❌ 보유하신 주식 보유량이 신청 매도 수량보다 적어 주문이 거절되었습니다.');
+      else alert('❌ 거래가 처리되지 않았습니다. 잠시 후 다시 시도해주세요.');
+      return;
+    }
+    // ✅ 거래 성공 → 실시간 거래 로그 기록
+    logTrade(pureKey, stock.name, type, qty, stock.price, totalPrice);
   });
-});
+}
 
-document.getElementById('btnEnterClass').onclick=()=>{
-  show('roster');
-  document.getElementById('rosterLabel').textContent=`${state.selectedClass}반`;
-  renderTeamPreview();
-};
-document.getElementById('btnBackSelect').onclick=()=>show('select');
-document.getElementById('btnLoadDemo').onclick=()=>{ document.getElementById('studentInput').value=demoStudents().join('\n'); };
-
-document.getElementById('btnAssign').onclick=()=>{
-  const students=document.getElementById('studentInput').value.split('\n').map(v=>v.trim()).filter(Boolean);
-  if(!students.length) return alert('명단을 입력해주세요.');
-  state.teams=assignTeams(students);
-  initEconomy(); resetPrices(); state.round=1; state.started=false; state.currentNews=[];
-  renderTeamPreview();
-  document.getElementById('rosterNext').classList.remove('hidden');
-  save();
-};
-
-document.getElementById('btnGoLobby').onclick=()=>{ renderLobby(); show('lobby'); };
-document.getElementById('btnBackRoster').onclick=()=>show('roster');
-document.getElementById('btnToLobby').onclick=()=>{ renderLobby(); show('lobby'); };
-document.getElementById('btnRefreshLobby').onclick=()=>renderLobby();
-
-document.getElementById('btnStartGame').onclick=()=>{
-  if(!state.teams.length) return alert('먼저 팀 배정을 해주세요.');
-  state.started=true; state.round=1;
-  renderHost(); renderResult(); show('host'); save();
-  alert('게임이 시작되었습니다!');
-};
-
-document.getElementById('btnRoundStart').onclick=()=>{
-  if(!state.started) return alert('먼저 게임 시작을 눌러주세요.');
-  randomNews(); alert(`라운드 ${state.round} 시작! 뉴스를 읽어주세요.`);
-};
-document.getElementById('btnShuffleNews').onclick=randomNews;
-document.getElementById('btnRoundEnd').onclick=()=>{
-  state.started=false; renderResult(); show('result'); save();
-  alert('라운드 종료! 학생들은 매수/매도 불가합니다.');
-};
-document.getElementById('btnNextDay').onclick=()=>{ applyDayChange(); show('host'); alert('다음날 주가 변동이 반영되었습니다.'); };
-document.getElementById('btnBackHost').onclick=()=>show('host');
-
-document.getElementById('btnStuRefresh').onclick=()=>{
-  // 새로고침 시 URL 해시에서 최신 상태 다시 읽기
-  location.reload();
-};
-
-document.getElementById('btnSave').onclick=()=>{ save(); alert('저장되었습니다.'); };
-document.getElementById('btnReset').onclick=()=>{
-  if(!confirm('현재 반 데이터를 초기화할까요?')) return;
-  localStorage.removeItem(lsKey()); location.reload();
-};
-
-// 모달
-document.getElementById('btnCloseModal').onclick=closeModal;
-document.getElementById('qrModal').addEventListener('click',e=>{ if(e.target.id==='qrModal') closeModal(); });
-function closeModal(){ document.getElementById('qrModal').classList.add('hidden'); document.getElementById('qrModal').classList.remove('flex'); }
-
-/* ─── 초기 진입 처리 ─── */
-const hash = new URLSearchParams(location.hash.replace('#',''));
-const teamFromHash = hash.get('t');
-const dataFromHash = hash.get('d');
-
-if(teamFromHash && dataFromHash){
-  // 학생 태블릿 접속: URL에서 게임 상태 복원
-  const ok = decodeState(dataFromHash);
-  if(ok){
-    const teamName = decodeURIComponent(teamFromHash);
-    // 접속 기록을 localStorage에 남기기 (선생님 화면 갱신용)
-    const lsRaw = localStorage.getItem(lsKey());
-    const lsData = lsRaw ? JSON.parse(lsRaw) : {};
-    if(!lsData.joined) lsData.joined={};
-    lsData.joined[teamName]=true;
-    localStorage.setItem(lsKey(), JSON.stringify(lsData));
-
-    updateHeader();
-    renderStudent(teamName);
-    show('student');
-  } else {
-    alert('접속 링크가 올바르지 않습니다. 선생님께 새 QR을 요청하세요.');
-    show('select');
-  }
-} else {
-  // 선생님 컴퓨터
-  loadLS(); updateHeader(); renderTeamPreview(); renderHost(); renderResult();
-  show('select');
+// 📜 거래 성공 시 로그 노드에 기록 (교사 대시보드에서 실시간 확인 가능)
+function logTrade(teamKey, stockName, type, qty, price, totalPrice) {
+  if(!state.selectedClass) return;
+  db.ref(`games/class_${state.selectedClass}/logs`).push({
+    team: teamKey + '팀',
+    stock: stockName,
+    type: type,
+    qty: qty,
+    price: price,
+    total: totalPrice,
+    round: state.round,
+    ts: Date.now()
+  });
 }
 </script>
 </body>
